@@ -1,0 +1,6 @@
+{
+  "name": "ShareAudioLite",
+  "description": "Ultra-low latency LAN system audio transmitter for streaming device audio directly to modern Chromium-based web browsers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
