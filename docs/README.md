@@ -40,3 +40,8 @@ The app offers 3 fine-tuned audio modes, allowing you to adapt transmission to y
 * **Supported Formats:** Non-DRM protected audio (Chrome streams, YouTube, games, Spotify, etc.). Audio protected by the originating app's restrictive policies may be silenced by the Android OS.
 * **Security:** Capture requires explicit real-time user consent via the native Android screen recording/audio capture prompt.
 * **User Interface:** Fully designed following **Material Design 3 (M3)** guidelines, featuring dynamic color support, clean layouts, and fluid visual transitions.
+* **Native Android Receiver Mode:** Includes a dedicated "Receiver" tab that allows another Android device to act as a native client.
+  * **Background Playback:** Implemented as an independent Android Foreground Service (`AudioReceiverService`) using a `mediaPlayback` type. This ensures audio continues streaming flawlessly even when the screen is locked or the app is minimized.
+  * **Self-Connection Prevention:** Automatically detects if the user tries to connect to their own local IP address. Displays a secure warning toast and blocks the operation, preventing infinite feedback loops, CPU spikes, or audio-rendering crashes.
+  * **Modern English Interface:** The connection status cards, diagnostic alerts, recent device histories, and troubleshooting guides are fully localized in English.
+  * **Local Network Support:** Fully compatible with cleartext HTTP/WS local area network traffic (`usesCleartextTraffic` enabled) to support direct device-to-device communication without requiring complex external SSL certificate handshakes.

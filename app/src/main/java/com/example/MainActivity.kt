@@ -137,6 +137,9 @@ class MainActivity : ComponentActivity() {
                                         onStopStreaming = { stopStreamingService() }
                                     )
                                 }
+                                "receiver" -> {
+                                    ReceiverScreen()
+                                }
                                 "settings" -> {
                                     SettingsScreen()
                                 }
@@ -1125,6 +1128,18 @@ fun BottomNavBar(
             modifier = Modifier.tvFocusable(shape = RoundedCornerShape(16.dp), borderWidth = 2.dp)
         )
         NavigationBarItem(
+            selected = currentTab == "receiver",
+            onClick = { onTabSelected("receiver") },
+            label = { Text("Receiver") },
+            icon = {
+                Icon(
+                    imageVector = if (currentTab == "receiver") Icons.Default.Hearing else Icons.Outlined.Hearing,
+                    contentDescription = "Receiver icon"
+                )
+            },
+            modifier = Modifier.tvFocusable(shape = RoundedCornerShape(16.dp), borderWidth = 2.dp)
+        )
+        NavigationBarItem(
             selected = currentTab == "settings",
             onClick = { onTabSelected("settings") },
             label = { Text("Settings") },
@@ -1179,6 +1194,503 @@ fun Modifier.tvFocusable(
             shape = shape
         )
 }
+
+@Composable
+fun ReceiverStatusCard(
+    state: AudioReceiverService.Companion.State
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
+    val alphaPulse by infiniteTransition.animateFloat(
+        initialValue = 0.4f,
+        targetValue = 0.9f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1800, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulseAlpha"
+    )
+
+    val scalePulse by infiniteTransition.animateFloat(
+        initialValue = 0.95f,
+        targetValue = 1.05f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1800, easing = EaseInOutQuad),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "scale"
+    )
+
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
+                shape = RoundedCornerShape(24.dp)
+            )
+            .shadow(
+                elevation = 2.dp,
+                shape = RoundedCornerShape(24.dp)
+            )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(72.dp)
+            ) {
+                when (state) {
+                    is AudioReceiverService.Companion.State.Connected -> {
+                        val activeColor = Color(0xFF2EF598)
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            drawCircle(
+                                color = activeColor.copy(alpha = alphaPulse * 0.15f),
+                                radius = size.minDimension / 2f * scalePulse
+                            )
+                            drawCircle(
+                                color = activeColor.copy(alpha = 0.1f),
+                                radius = size.minDimension / 2.5f
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .background(activeColor, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Hearing,
+                                contentDescription = "Receiver connected",
+                                tint = Color(0xFF121212),
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                    }
+                    is AudioReceiverService.Companion.State.Connecting -> {
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(48.dp)
+                        )
+                    }
+                    is AudioReceiverService.Companion.State.Error -> {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .background(MaterialTheme.colorScheme.errorContainer, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = "Receiver error",
+                                tint = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                    }
+                    else -> {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.HearingDisabled,
+                                contentDescription = "Receiver stopped",
+                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            val titleText = when (state) {
+                is AudioReceiverService.Companion.State.Connected -> "Connected & Listening"
+                is AudioReceiverService.Companion.State.Connecting -> "Connecting..."
+                is AudioReceiverService.Companion.State.Error -> "Connection Failed"
+                else -> "Receiver Disconnected"
+            }
+
+            val subtitleText = when (state) {
+                is AudioReceiverService.Companion.State.Connected -> "Address: ${state.ipAddress}\nCodec: ${state.codec.uppercase()}"
+                is AudioReceiverService.Companion.State.Connecting -> "Negotiating headers and buffers with the LAN transmitter..."
+                is AudioReceiverService.Companion.State.Error -> state.message
+                else -> "Enter the transmitter IP address to start real-time audio playback."
+            }
+
+            Text(
+                text = titleText,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                textAlign = TextAlign.Center
+            )
+
+            Text(
+                text = subtitleText,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+private fun isLocalIpAddress(ipAddress: String): Boolean {
+    val trimmed = ipAddress.trim().lowercase()
+    if (trimmed == "127.0.0.1" || trimmed == "localhost" || trimmed == "::1") {
+        return true
+    }
+    try {
+        val interfaces = java.net.NetworkInterface.getNetworkInterfaces()
+        if (interfaces != null) {
+            for (intf in java.util.Collections.list(interfaces)) {
+                val addrs = java.util.Collections.list(intf.inetAddresses)
+                for (addr in addrs) {
+                    val sAddr = addr.hostAddress ?: continue
+                    val cleanAddr = sAddr.split("%").firstOrNull() ?: sAddr
+                    if (cleanAddr.lowercase() == trimmed) {
+                        return true
+                    }
+                }
+            }
+        }
+    } catch (e: Exception) {
+        // Fallback or ignore
+    }
+    return false
+}
+
+@Composable
+fun ReceiverScreen() {
+    val context = LocalContext.current
+    val receiverState by AudioReceiverService.receiverState.collectAsState()
+    val isRunning = receiverState is AudioReceiverService.Companion.State.Connected ||
+            receiverState is AudioReceiverService.Companion.State.Connecting
+
+    val prefs = remember { context.getSharedPreferences("receiver_prefs", Context.MODE_PRIVATE) }
+    var ipAddressInput by remember { mutableStateOf<String>(prefs.getString("last_ip", "") ?: "") }
+
+    var recentIps by remember {
+        mutableStateOf<List<String>>(
+            (prefs.getStringSet("recent_ips", null) ?: emptySet()).toList().sorted()
+        )
+    }
+
+    fun saveRecentIp(ip: String) {
+        if (ip.isBlank()) return
+        val currentSet = prefs.getStringSet("recent_ips", null)?.toMutableSet() ?: mutableSetOf()
+        currentSet.add(ip)
+        prefs.edit()
+            .putStringSet("recent_ips", currentSet)
+            .putString("last_ip", ip)
+            .apply()
+        recentIps = currentSet.toList().sorted()
+    }
+
+    fun clearRecentIps() {
+        prefs.edit().remove("recent_ips").apply()
+        recentIps = emptyList()
+    }
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Status Card
+        item {
+            ReceiverStatusCard(receiverState)
+        }
+
+        // Action / Config Card
+        item {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
+                        shape = RoundedCornerShape(24.dp)
+                    )
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Text(
+                        text = "Connection Setup",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    OutlinedTextField(
+                        value = ipAddressInput,
+                        onValueChange = { ipAddressInput = it },
+                        label = { Text("Transmitter IP Address") },
+                        placeholder = { Text("e.g., 192.168.1.15") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Wifi,
+                                contentDescription = "WiFi Icon"
+                            )
+                        },
+                        trailingIcon = {
+                            if (ipAddressInput.isNotEmpty() && !isRunning) {
+                                IconButton(onClick = { ipAddressInput = "" }) {
+                                    Icon(Icons.Default.Clear, contentDescription = "Clear text")
+                                }
+                            }
+                        },
+                        enabled = !isRunning
+                    )
+
+                    val isDark = isSystemInDarkTheme()
+                    val buttonBrush = if (isRunning) {
+                        if (isDark) {
+                            Brush.linearGradient(
+                                colors = listOf(Color(0xFF27272A), Color(0xFF18181B))
+                            )
+                        } else {
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    MaterialTheme.colorScheme.error,
+                                    MaterialTheme.colorScheme.errorContainer
+                                )
+                            )
+                        }
+                    } else {
+                        if (isDark) {
+                            Brush.linearGradient(
+                                colors = listOf(Color(0xFF52B3FF), Color(0xFF007BFF))
+                            )
+                        } else {
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    MaterialTheme.colorScheme.primary,
+                                    MaterialTheme.colorScheme.tertiary
+                                )
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .shadow(4.dp, RoundedCornerShape(16.dp))
+                            .background(buttonBrush, RoundedCornerShape(16.dp))
+                            .clickable {
+                                if (isRunning) {
+                                    val intent = Intent(context, AudioReceiverService::class.java).apply {
+                                        action = AudioReceiverService.ACTION_STOP
+                                    }
+                                    context.startService(intent)
+                                } else {
+                                    if (ipAddressInput.isBlank()) {
+                                        Toast.makeText(context, "Please enter a valid IP address", Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        val trimmedIp = ipAddressInput.trim()
+                                        if (isLocalIpAddress(trimmedIp)) {
+                                            Toast.makeText(
+                                                context,
+                                                "Cannot connect to yourself! Please connect to another device on the network.",
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        } else {
+                                            saveRecentIp(trimmedIp)
+                                            val intent = Intent(context, AudioReceiverService::class.java).apply {
+                                                action = AudioReceiverService.ACTION_START
+                                                putExtra(AudioReceiverService.EXTRA_IP, trimmedIp)
+                                            }
+                                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                                context.startForegroundService(intent)
+                                            } else {
+                                                context.startService(intent)
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val buttonIconColor = if (isRunning) {
+                                if (isDark) Color(0xFFE4E4E7) else MaterialTheme.colorScheme.onErrorContainer
+                            } else {
+                                if (isDark) Color(0xFF121212) else MaterialTheme.colorScheme.onPrimary
+                            }
+                            LogoIcon(
+                                color = buttonIconColor,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = if (isRunning) "Disconnect" else "Connect & Listen",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = buttonIconColor
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Recent IPs List
+        if (recentIps.isNotEmpty() && !isRunning) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
+                            shape = RoundedCornerShape(24.dp)
+                        )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Recent Devices",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            TextButton(onClick = { clearRecentIps() }) {
+                                Text("Clear", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+
+                        recentIps.forEach { ip ->
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { ipAddressInput = ip }
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.History,
+                                            contentDescription = "History icon",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = ip,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.Default.ArrowForward,
+                                        contentDescription = "Select IP icon",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Troubleshooting / Info Card
+        item {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f),
+                        shape = RoundedCornerShape(24.dp)
+                    )
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "Connectivity Tips",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Wifi,
+                            contentDescription = "Wifi Tip",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = "Both devices must be connected to the same local Wi-Fi network (LAN) for streaming to work.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PlayCircle,
+                            contentDescription = "Native Audio Tip",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = "Unlike listening in a web browser, this native receiver runs in the background and won't be paused or killed when the screen turns off.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 
 @Preview(showBackground = true)
 @Composable

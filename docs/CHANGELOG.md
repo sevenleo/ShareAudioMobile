@@ -4,6 +4,31 @@ This file records the history of changes, improvements, optimizations, and bug f
 
 ---
 
+## [v1.4.0] - 2026-07-06 (Native Receiver Integration & Safety Controls)
+### 🚀 Added Native Receiver System
+* **Native Android Client App:**
+  * Created a dedicated "Receiver" tab inside the Android app to act as a native playback client.
+  * Eliminates browser limitations on mobile client devices (such as tab pausing when backgrounded or battery savers throttling WebSocket playback).
+* **Background Playback Service (`AudioReceiverService`):**
+  * Built an independent foreground service with type `mediaPlayback` to manage real-time client audio streaming.
+  * Seamlessly processes network packets, decodes, and plays back audio in the background even when the client device's screen is completely off.
+* **Network Cleartext Compatibility:**
+  * Enabled `usesCleartextTraffic` in the Android manifest, enabling uninterrupted local communication (unencrypted raw stream) over Wi-Fi without SSL configuration hurdles.
+
+### 🛡️ Safety & Reliability Controls
+* **Self-Connection Loop Prevention:**
+  * Implemented a network verification utility (`isLocalIpAddress()`) that blocks users from attempting to connect the local receiver back into the local transmitter on the same device.
+  * Solves high-CPU lockups, feedback squealing, and infinite loop recursion bugs.
+* **Dynamic Recents History:**
+  * Remembers previously entered connection IPs, allowing one-tap reconnects for convenience.
+
+### 🌎 Language and UX Localization
+* **English Native Experience:**
+  * Fully translated the mobile Receiver screen elements into natural, modern English.
+  * Updated connection cards, statuses, WiFi advice, troubleshooting prompts, and action buttons.
+
+---
+
 ## [v1.3.0] - 2026-07-06 (Official Soundwave Branding & Logo Integration)
 ### 🎨 Custom Visual Branding
 * **Vector Adaptive Icon:**

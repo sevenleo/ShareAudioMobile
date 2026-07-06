@@ -60,6 +60,21 @@ Depending on the latency mode selected, the pipeline dynamically adapts:
 
 ---
 
+## 🎧 Android Native Receiver Components
+
+### 1. `AudioReceiverService` (Background Playback Engine)
+Runs as an Android **Foreground Service** with the `mediaPlayback` foreground type (`FOREGROUND_SERVICE_MEDIA_PLAYBACK`).
+* **Persistent Streaming:** Bypasses aggressive battery-saving algorithms and screen-lock background restrictions of standard browsers. Audio packets continue playing uninterrupted indefinitely over the local network.
+* **Socket Consumer Engine:** Establishes a raw TCP stream connection to the host on port 8080.
+* **Format Negotiation:** Parses incoming stream headers to dynamically adapt playback buffers and support the specified quality or latency pipeline configurations.
+
+### 2. Network Loopback Avoidance (`isLocalIpAddress`)
+* **Objective:** Prevent a device from connecting back to its own streaming transmitter, which results in feedback loops, excessive memory leak cycles, and system freeze risks.
+* **Verification Logic:** Iterates over the device's local network interfaces (`java.net.NetworkInterface.getNetworkInterfaces()`) to match entered IPs (including localhost equivalents like `127.0.0.1`, `::1`) against the local physical and virtual network adapters.
+* **Validation Flow:** Triggers before starting `AudioReceiverService`. If a self-connection is detected, a custom UX error toast blocks execution.
+
+---
+
 ## 🌐 Web Receiver Client (HTML5 / JavaScript)
 
 The web receiver uses native browser Web APIs to guarantee low CPU footprint and sub-10ms playback scheduling:
