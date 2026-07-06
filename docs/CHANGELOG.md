@@ -4,6 +4,17 @@ This file records the history of changes, improvements, optimizations, and bug f
 
 ---
 
+## [v1.3.0] - 2026-07-06 (Official Soundwave Branding & Logo Integration)
+### 🎨 Custom Visual Branding
+* **Vector Adaptive Icon:**
+  * Created custom vector layers representing the official project identity: a 7-bar soundwave styled with a smooth neon-green to cyan-blue linear gradient (`ic_launcher_foreground.xml`).
+  * Paired the logo with a premium dark slate-blue gradient background (`ic_launcher_background.xml`), reflecting the modern dark theme of the app on the user's home screen.
+  * Cleaned up legacy raster/webp icons to ensure the vector adaptive launcher icon is loaded consistently on all screen densities and devices.
+* **In-App Brand Logo:**
+  * Replaced the generic top bar icon with the custom-designed, multi-colored vector soundwave logo, bringing consistent premium visual branding inside the active user interface.
+
+---
+
 ## [v1.2.1] - 2026-07-06 (Latest Visual & UX Polish)
 ### 🎨 Web & App Design Polish
 * **True M3 Theme Alignment:**

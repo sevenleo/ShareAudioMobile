@@ -867,7 +867,15 @@ class AudioStreamingService : Service() {
     <header class="w-full top-0 sticky z-50 bg-surface/80 dark:bg-surface-dim/80 backdrop-blur-md border-b border-outline-variant/30 dark:border-outline/20">
         <div class="flex justify-between items-center px-margin-mobile md:px-margin-desktop h-16 w-full">
             <div class="flex items-center gap-sm">
-                <span class="material-symbols-outlined text-primary dark:text-primary-fixed-dim" style="font-variation-settings: 'FILL' 1;">settings_remote</span>
+                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="a" x1="12" y1="24" x2="12" y2="0" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#00a8ff"/>
+                            <stop offset="100%" stop-color="#2ef598"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M12 9v6m-3-4v2m-3-3v4m-3-3v2m12-7v12m3-8v4m3-3v2" stroke="url(#a)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
                 <span class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed-dim">ShareAudioLite</span>
             </div>
             <button aria-label="Toggle Theme" class="p-2 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-container-highest rounded-full transition-colors active:scale-95 duration-150" onclick="toggleTheme()">

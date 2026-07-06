@@ -87,6 +87,11 @@ In Quality Mode, rather than executing bulky WebAssembly decoders, the receiver 
 Both interfaces have been thoroughly modernized and unified for consistency:
 
 ### 1. Mobile Host App
+* **Visual Identity & Iconography (Official Soundwave Branding):**
+  * **Launcher & Adaptive Icon:** Designed a native, lightweight XML vector drawable representing a symmetrically rounded 7-bar soundwave (`ic_launcher_foreground.xml`).
+  * **Gradient Scheme:** The soundwave uses a vibrant, vertical, high-contrast linear gradient that flows smoothly from a neon-green top (`#1DF09A`) to a deep cyan-blue bottom (`#00A3FF`).
+  * **Aesthetic Backdrop:** Paired with a background drawable (`ic_launcher_background.xml`) utilizing a sophisticated diagonal linear gradient that transitions from a modern slate-blue (`#1C253E`) to deep space-dark (`#0B101D`). This represents the dark theme of the app beautifully on the device's launcher.
+  * **In-App Integration:** Displayed the exact multi-colored soundwave vector logo in the app's top app bar, matching the overall brand aesthetics perfectly.
 * **Material Design 3 Integration:** Follows M3 principles, leveraging fully dynamic `ColorScheme` definitions for light and dark settings.
 * **Refined Selected States:** Selections in the Latency & Quality mode selector utilize semantic containers (`primaryContainer` and `primary` borders) rather than hardcoded colors, ensuring clear, beautiful contrast across light and dark system backgrounds.
 * **Comprehensive English Localization:** The entire UI, including latency settings, technical descriptions, and helper text, is localized in English.

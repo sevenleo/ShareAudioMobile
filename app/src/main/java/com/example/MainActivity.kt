@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -191,6 +192,46 @@ fun generateQrCodeBitmap(text: String, size: Int): android.graphics.Bitmap? {
 }
 
 @Composable
+fun LogoIcon(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val scaleX = size.width / 24.0f
+        val scaleY = size.height / 24.0f
+        
+        val startOffset = androidx.compose.ui.geometry.Offset(12.0f * scaleX, 24.0f * scaleY)
+        val endOffset = androidx.compose.ui.geometry.Offset(12.0f * scaleX, 0.0f * scaleY)
+        val gradient = Brush.linearGradient(
+            colors = listOf(Color(0xFF00A8FF), Color(0xFF2EF598)),
+            start = startOffset,
+            end = endOffset
+        )
+        
+        val strokeWidthPx = 1.5f * scaleX
+        
+        val bars = listOf(
+            3.0f to (11.0f..13.0f),
+            6.0f to (10.0f..14.0f),
+            9.0f to (11.0f..13.0f),
+            12.0f to (9.0f..15.0f),
+            15.0f to (6.0f..18.0f),
+            18.0f to (10.0f..14.0f),
+            21.0f to (11.0f..13.0f)
+        )
+        
+        for (bar in bars) {
+            val x = bar.first
+            val yRange = bar.second
+            drawLine(
+                brush = gradient,
+                start = androidx.compose.ui.geometry.Offset(x * scaleX, yRange.start * scaleY),
+                end = androidx.compose.ui.geometry.Offset(x * scaleX, yRange.endInclusive * scaleY),
+                strokeWidth = strokeWidthPx,
+                cap = androidx.compose.ui.graphics.StrokeCap.Round
+            )
+        }
+    }
+}
+
+@Composable
 fun Header(
     isDark: Boolean,
     onThemeToggle: () -> Unit
@@ -213,11 +254,8 @@ fun Header(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.SettingsRemote,
-                    contentDescription = "Logo icon",
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp)
+                LogoIcon(
+                    modifier = Modifier.size(32.dp)
                 )
                 Text(
                     text = "ShareAudioLite",
