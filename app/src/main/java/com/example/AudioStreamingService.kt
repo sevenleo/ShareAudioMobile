@@ -687,53 +687,46 @@ class AudioStreamingService : Service() {
             theme: {
                 extend: {
                     "colors": {
-                        "outline": "#727687",
-                        "surface-container-lowest": "#ffffff",
-                        "tertiary-fixed": "#e1e0ff",
-                        "on-tertiary-fixed": "#07006c",
-                        "on-primary": "#ffffff",
-                        "on-surface-variant": "#424656",
-                        "primary-fixed-dim": "#b3c5ff",
-                        "on-error": "#ffffff",
-                        "tertiary": "#4345d1",
-                        "tertiary-container": "#5d60eb",
-                        "on-secondary-fixed-variant": "#004f54",
-                        "surface-container": "#eaedff",
-                        "outline-variant": "#c2c6d8",
-                        "surface-variant": "#dae2fd",
-                        "on-primary-container": "#f8f7ff",
-                        "on-tertiary-fixed-variant": "#2f2ebe",
-                        "on-primary-fixed": "#001849",
-                        "tertiary-fixed-dim": "#c0c1ff",
-                        "on-secondary-fixed": "#002022",
-                        "surface-container-low": "#f2f3ff",
-                        "primary-container": "#0066ff",
-                        "secondary": "#00696f",
-                        "secondary-container": "#00f1fe",
-                        "error-container": "#ffdad6",
-                        "inverse-primary": "#b3c5ff",
-                        "secondary-fixed": "#74f5ff",
-                        "surface": "#faf8ff",
-                        "inverse-surface": "#283044",
-                        "on-error-container": "#93000a",
-                        "primary": "#0050cb",
-                        "surface-bright": "#faf8ff",
-                        "inverse-on-surface": "#eef0ff",
-                        "secondary-fixed-dim": "#00dbe7",
-                        "background": "#faf8ff",
-                        "surface-container-highest": "#dae2fd",
-                        "on-secondary-container": "#006a70",
-                        "surface-tint": "#0054d6",
-                        "on-tertiary": "#ffffff",
-                        "on-secondary": "#ffffff",
-                        "surface-container-high": "#e2e7ff",
-                        "on-surface": "#131b2e",
-                        "error": "#ba1a1a",
-                        "on-tertiary-container": "#faf6ff",
-                        "on-background": "#131b2e",
-                        "surface-dim": "#d2d9f4",
-                        "primary-fixed": "#dae1ff",
-                        "on-primary-fixed-variant": "#003fa4"
+                        "primary": "var(--color-primary)",
+                        "primary-container": "var(--color-primary-container)",
+                        "on-primary": "var(--color-on-primary)",
+                        "on-primary-container": "var(--color-on-primary-container)",
+                        
+                        "secondary": "var(--color-secondary)",
+                        "secondary-container": "var(--color-secondary-container)",
+                        "on-secondary": "var(--color-on-secondary)",
+                        "on-secondary-container": "var(--color-on-secondary-container)",
+                        
+                        "tertiary": "var(--color-tertiary)",
+                        "tertiary-container": "var(--color-tertiary-container)",
+                        "on-tertiary": "var(--color-on-tertiary)",
+                        "on-tertiary-container": "var(--color-on-tertiary-container)",
+                        
+                        "background": "var(--color-background)",
+                        "on-background": "var(--color-on-background)",
+                        
+                        "surface": "var(--color-surface)",
+                        "on-surface": "var(--color-on-surface)",
+                        "surface-variant": "var(--color-surface-variant)",
+                        "on-surface-variant": "var(--color-on-surface-variant)",
+                        
+                        "outline": "var(--color-outline)",
+                        "outline-variant": "var(--color-outline-variant)",
+                        
+                        "error": "var(--color-error)",
+                        "error-container": "var(--color-error-container)",
+                        "on-error": "var(--color-on-error)",
+                        
+                        "surface-container-lowest": "var(--color-surface)",
+                        "surface-container": "var(--color-surface-variant)",
+                        "surface-container-low": "var(--color-surface)",
+                        "surface-container-high": "var(--color-surface-variant)",
+                        "surface-container-highest": "var(--color-surface-variant)",
+                        "primary-fixed-dim": "var(--color-primary)",
+                        "surface-dim": "var(--color-surface)",
+                        "surface-bright": "var(--color-surface)",
+                        "inverse-surface": "var(--color-on-background)",
+                        "inverse-on-surface": "var(--color-background)"
                     },
                     "borderRadius": {
                         "DEFAULT": "1rem",
@@ -779,10 +772,75 @@ class AudioStreamingService : Service() {
         }
     </script>
     <style>
+        :root {
+            --color-primary: #2563EB;
+            --color-primary-container: #EFF6FF;
+            --color-on-primary: #FFFFFF;
+            --color-on-primary-container: #1E40AF;
+            
+            --color-secondary: #0F766E;
+            --color-secondary-container: #F0FDFA;
+            --color-on-secondary: #FFFFFF;
+            --color-on-secondary-container: #115E59;
+            
+            --color-tertiary: #7C3AED;
+            --color-tertiary-container: #F5F3FF;
+            --color-on-tertiary: #FFFFFF;
+            --color-on-tertiary-container: #5B21B6;
+            
+            --color-background: #F8FAFC;
+            --color-on-background: #0F172A;
+            
+            --color-surface: #FFFFFF;
+            --color-on-surface: #0F172A;
+            --color-surface-variant: #F1F5F9;
+            --color-on-surface-variant: #475569;
+            
+            --color-outline: #E2E8F0;
+            --color-outline-variant: #F1F5F9;
+            
+            --color-error: #BA1A1A;
+            --color-error-container: #FFDAD6;
+            --color-on-error: #FFFFFF;
+        }
+
+        html.dark {
+            --color-primary: #FFFFFF;
+            --color-primary-container: #27272A;
+            --color-on-primary: #000000;
+            --color-on-primary-container: #FFFFFF;
+            
+            --color-secondary: #D4D4D8;
+            --color-secondary-container: #1E1E1E;
+            --color-on-secondary: #000000;
+            --color-on-secondary-container: #FFFFFF;
+            
+            --color-tertiary: #8E8E93;
+            --color-tertiary-container: #1E1E1E;
+            --color-on-tertiary: #FFFFFF;
+            --color-on-tertiary-container: #FFFFFF;
+            
+            --color-background: #0A0A0A;
+            --color-on-background: #FFFFFF;
+            
+            --color-surface: #161616;
+            --color-on-surface: #FFFFFF;
+            --color-surface-variant: #202020;
+            --color-on-surface-variant: #8E8E93;
+            
+            --color-outline: #2C2C2E;
+            --color-outline-variant: #1C1C1E;
+            
+            --color-error: #FFFFFF;
+            --color-error-container: #27272A;
+            --color-on-error: #000000;
+        }
+
         body {
-            background-color: #faf8ff;
+            background-color: var(--color-background);
+            color: var(--color-on-background);
             font-family: 'Inter', sans-serif;
-            transition: background-color 0.3s ease;
+            transition: background-color 0.3s ease, color 0.3s ease;
             min-height: max(884px, 100dvh);
         }
         .material-symbols-outlined {
@@ -794,9 +852,10 @@ class AudioStreamingService : Service() {
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
             border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: background 0.3s ease, border-color 0.3s ease;
         }
-        .dark .glass-card {
-            background: rgba(19, 27, 46, 0.6);
+        html.dark .glass-card {
+            background: rgba(22, 22, 22, 0.7);
             border: 1px solid rgba(255, 255, 255, 0.05);
         }
     </style>
@@ -816,81 +875,87 @@ class AudioStreamingService : Service() {
     </header>
 
     <!-- Main Content Area -->
-    <main class="flex-grow flex flex-col items-center justify-center px-margin-mobile md:px-margin-desktop py-3xl relative overflow-hidden">
-        <div class="w-full max-w-2xl flex flex-col items-center text-center space-y-xl">
-            <!-- Connection Status Badge -->
-            <div class="inline-flex items-center gap-sm px-md py-xs rounded-full bg-surface-variant text-on-surface-variant transition-all duration-500" id="status-badge">
-                <span class="w-2.5 h-2.5 rounded-full bg-outline animate-pulse" id="status-dot"></span>
-                <span class="font-label-md text-label-md uppercase tracking-wider" id="status-text">Disconnected</span>
-            </div>
-
-            <!-- Hero Section -->
-            <div class="space-y-md">
-                <h1 class="font-headline-xl text-headline-lg-mobile md:text-headline-xl text-on-surface max-w-lg">
-                    Ready to Stream Audio?
-                </h1>
-                <p class="font-body-lg text-body-lg text-on-surface-variant max-w-md mx-auto">
-                    Connect this browser to your local transmitter to receive high-fidelity, low-latency audio over your network.
-                </p>
-            </div>
-
-            <!-- Compatibility Alert (Hidden by default) -->
-            <div class="hidden w-full glass-card p-xl rounded-lg border-error/20 flex flex-col items-center gap-md" id="compat-alert">
-                <span class="material-symbols-outlined text-error text-4xl">warning</span>
-                <div class="space-y-xs">
-                    <h3 class="font-headline-md text-headline-md text-error">Incompatible Browser</h3>
-                    <p class="font-body-md text-body-md text-on-surface-variant">Your browser doesn't support the required WebCodecs Audio APIs. Please try modern Google Chrome or Chromium-based browsers.</p>
-                </div>
-            </div>
-
-            <!-- Interactive Receiver Controller -->
-            <div class="w-full glass-card p-xl rounded-xl shadow-sm space-y-xl transition-all duration-500" id="main-controls">
-                <!-- Main Action Button -->
-                <button class="group relative inline-flex items-center justify-center w-full md:w-auto min-w-[280px] h-16 bg-primary dark:bg-primary-container text-on-primary font-label-md text-label-md font-bold rounded-full transition-all duration-300 hover:scale-[1.02] hover:shadow-lg active:scale-95" id="connect-btn" onclick="handleConnect()">
-                    <span class="flex items-center gap-md px-xl">
-                        <span class="material-symbols-outlined text-2xl" id="btn-icon">cast_connected</span>
-                        <span id="btn-text">Connect Audio</span>
-                    </span>
-                    <div class="absolute inset-0 rounded-full bg-white opacity-0 group-hover:opacity-10 transition-opacity"></div>
-                </button>
-
-                <!-- Visualization Area (Active when streaming) -->
-                <div class="h-16 w-full flex items-center justify-center gap-1 opacity-20 transition-opacity duration-700" id="visualizer-container">
-                    <div class="w-1 h-4 bg-primary rounded-full"></div>
-                    <div class="w-1 h-8 bg-primary rounded-full"></div>
-                    <div class="w-1 h-12 bg-primary rounded-full"></div>
-                    <div class="w-1 h-6 bg-primary rounded-full"></div>
-                    <div class="w-1 h-10 bg-primary rounded-full"></div>
-                    <div class="w-1 h-4 bg-primary rounded-full"></div>
-                    <div class="w-1 h-8 bg-primary rounded-full"></div>
+    <main class="flex-grow flex flex-col items-center justify-center px-margin-mobile md:px-margin-desktop py-xl md:py-8 relative overflow-hidden">
+        <div class="w-full max-w-2xl md:max-w-5xl flex flex-col md:grid md:grid-cols-2 md:gap-16 items-center text-center md:text-left space-y-xl md:space-y-0">
+            <!-- Left Column: Branding, Hero, and Status -->
+            <div class="flex flex-col items-center md:items-start space-y-lg md:space-y-xl">
+                <!-- Connection Status Badge -->
+                <div class="inline-flex items-center gap-sm px-md py-xs rounded-full bg-surface-variant text-on-surface-variant transition-all duration-500" id="status-badge">
+                    <span class="w-2.5 h-2.5 rounded-full bg-outline animate-pulse" id="status-dot"></span>
+                    <span class="font-label-md text-label-md uppercase tracking-wider" id="status-text">Disconnected</span>
                 </div>
 
-                <!-- Info Grid -->
-                <div class="grid grid-cols-2 gap-md pt-md border-t border-outline-variant/30 dark:border-outline/20">
-                    <div class="text-left">
-                        <p class="font-label-sm text-label-sm text-outline">Network</p>
-                        <p class="font-label-md text-label-md text-on-surface font-semibold" id="network-info">Scanning...</p>
-                    </div>
-                    <div class="text-right">
-                        <p class="font-label-sm text-label-sm text-outline">Latency</p>
-                        <p class="font-label-md text-label-md text-on-surface font-semibold" id="latency-info">-- ms</p>
+                <!-- Hero Section -->
+                <div class="space-y-md">
+                    <h1 class="font-headline-xl text-headline-lg-mobile md:text-headline-xl text-on-surface max-w-lg">
+                        Ready to Stream Audio?
+                    </h1>
+                    <p class="font-body-lg text-body-lg text-on-surface-variant max-w-md mx-auto md:mx-0">
+                        Connect this browser to your local transmitter to receive high-fidelity, low-latency audio over your network.
+                    </p>
+                </div>
+
+                <!-- Subtle Illustration (In Left Column on desktop) -->
+                <div class="w-full flex justify-center md:justify-start py-md md:py-2">
+                    <div class="relative w-36 h-36 md:w-40 md:h-40 flex items-center justify-center">
+                        <div class="absolute inset-0 bg-primary/10 dark:bg-primary-container/20 rounded-full animate-ping-slow"></div>
+                        <div class="absolute inset-3 bg-primary/20 dark:bg-primary-container/30 rounded-full"></div>
+                        <span class="material-symbols-outlined text-primary/40 dark:text-primary-fixed-dim/40 text-5xl md:text-6xl" style="font-variation-settings: 'opsz' 48;">podcasts</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Subtle Illustration -->
-            <div class="w-full flex justify-center py-xl">
-                <div class="relative w-48 h-48 flex items-center justify-center">
-                    <div class="absolute inset-0 bg-primary/10 dark:bg-primary-container/20 rounded-full animate-ping-slow"></div>
-                    <div class="absolute inset-4 bg-primary/20 dark:bg-primary-container/30 rounded-full"></div>
-                    <span class="material-symbols-outlined text-primary/40 dark:text-primary-fixed-dim/40 text-6xl" style="font-variation-settings: 'opsz' 48;">podcasts</span>
+            <!-- Right Column: Interaction Card and Warnings -->
+            <div class="w-full flex flex-col space-y-lg">
+                <!-- Compatibility Alert (Hidden by default) -->
+                <div class="hidden w-full glass-card p-xl rounded-lg border-error/20 flex flex-col items-center gap-md" id="compat-alert">
+                    <span class="material-symbols-outlined text-error text-4xl">warning</span>
+                    <div class="space-y-xs">
+                        <h3 class="font-headline-md text-headline-md text-error">Incompatible Browser</h3>
+                        <p class="font-body-md text-body-md text-on-surface-variant">Your browser doesn't support the required WebCodecs Audio APIs. Please try modern Google Chrome or Chromium-based browsers.</p>
+                    </div>
+                </div>
+
+                <!-- Interactive Receiver Controller -->
+                <div class="w-full glass-card p-xl rounded-xl shadow-sm space-y-xl transition-all duration-500" id="main-controls">
+                    <!-- Main Action Button -->
+                    <button class="group relative inline-flex items-center justify-center w-full min-h-16 bg-primary dark:bg-primary-container text-on-primary font-label-md text-label-md font-bold rounded-full transition-all duration-300 hover:scale-[1.02] hover:shadow-lg active:scale-95" id="connect-btn" onclick="handleConnect()">
+                        <span class="flex items-center gap-md px-xl">
+                            <span class="material-symbols-outlined text-2xl" id="btn-icon">cast_connected</span>
+                            <span id="btn-text">Connect Audio</span>
+                        </span>
+                        <div class="absolute inset-0 rounded-full bg-white opacity-0 group-hover:opacity-10 transition-opacity"></div>
+                    </button>
+
+                    <!-- Visualization Area (Active when streaming) -->
+                    <div class="h-16 w-full flex items-center justify-center gap-1 opacity-20 transition-opacity duration-700" id="visualizer-container">
+                        <div class="w-1 h-4 bg-primary rounded-full"></div>
+                        <div class="w-1 h-8 bg-primary rounded-full"></div>
+                        <div class="w-1 h-12 bg-primary rounded-full"></div>
+                        <div class="w-1 h-6 bg-primary rounded-full"></div>
+                        <div class="w-1 h-10 bg-primary rounded-full"></div>
+                        <div class="w-1 h-4 bg-primary rounded-full"></div>
+                        <div class="w-1 h-8 bg-primary rounded-full"></div>
+                    </div>
+
+                    <!-- Info Grid -->
+                    <div class="grid grid-cols-2 gap-md pt-md border-t border-outline-variant/30 dark:border-outline/20">
+                        <div class="text-left">
+                            <p class="font-label-sm text-label-sm text-outline">Network</p>
+                            <p class="font-label-md text-label-md text-on-surface font-semibold" id="network-info">Scanning...</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-label-sm text-label-sm text-outline">Latency</p>
+                            <p class="font-label-md text-label-md text-on-surface font-semibold" id="latency-info">-- ms</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </main>
 
     <!-- Footer Component -->
-    <footer class="flex flex-col items-center justify-center gap-sm mb-24 py-xl w-full bg-transparent text-outline font-label-sm text-label-sm">
+    <footer class="flex flex-col items-center justify-center gap-sm mb-24 md:mb-0 py-6 md:py-4 w-full bg-transparent text-outline font-label-sm text-label-sm">
         <div class="flex gap-md">
             <a class="hover:text-primary transition-colors" href="#">Privacy</a>
             <span class="text-outline-variant">•</span>
@@ -912,6 +977,19 @@ class AudioStreamingService : Service() {
     </nav>
 
     <script>
+        // Initialize Theme from localStorage or media preference immediately
+        (function() {
+            const savedTheme = localStorage.getItem('theme');
+            const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (savedTheme === 'dark' || (!savedTheme && systemPrefersDark)) {
+                document.documentElement.classList.add('dark');
+                document.documentElement.classList.remove('light');
+            } else {
+                document.documentElement.classList.add('light');
+                document.documentElement.classList.remove('dark');
+            }
+        })();
+
         const ACTIVE_MODE = "${getSelectedAudioMode()}";
         let isStreaming = false;
         let audioContext = null;
@@ -925,10 +1003,14 @@ class AudioStreamingService : Service() {
             const themeIcon = document.getElementById('theme-icon');
             if (html.classList.contains('dark')) {
                 html.classList.remove('dark');
+                html.classList.add('light');
                 themeIcon.textContent = 'dark_mode';
+                localStorage.setItem('theme', 'light');
             } else {
                 html.classList.add('dark');
+                html.classList.remove('light');
                 themeIcon.textContent = 'light_mode';
+                localStorage.setItem('theme', 'dark');
             }
         }
 
@@ -988,6 +1070,9 @@ class AudioStreamingService : Service() {
                     }
 
                     if (ACTIVE_MODE === "quality") {
+                        if (typeof AudioDecoder === "undefined") {
+                            throw new Error("Opus decoding (AudioDecoder) is not supported under HTTP connections on this browser. Try 'Balanced' or 'Low Latency'.");
+                        }
                         // Setup AudioDecoder with WebCodecs
                         audioDecoder = new AudioDecoder({
                             output: (audioData) => {
@@ -1214,33 +1299,80 @@ class AudioStreamingService : Service() {
         }
 
         window.addEventListener('DOMContentLoaded', () => {
-            const alertDiv = document.getElementById('compat-alert');
-            alertDiv.classList.remove('hidden', 'border-error/20');
-            alertDiv.classList.add('border-primary/20', 'bg-primary-container/10');
-            
-            let title = "High Fidelity Streaming";
-            let desc = "Streaming audio natively over ultra-compatible formats.";
-            if (ACTIVE_MODE === "quality") {
-                title = "High-Fidelity Opus Active";
-                desc = "Streaming audio compressed via standard Opus format with high-fidelity sound quality.";
-            } else if (ACTIVE_MODE === "balanced") {
-                title = "Balanced Latency PCM Active";
-                desc = "Streaming audio over high-speed PCM with optimal noise/jitter reduction.";
-            } else if (ACTIVE_MODE === "ultrafast") {
-                title = "Ultrafast Low-Latency Active";
-                desc = "Streaming raw PCM directly with minimal buffering to achieve sub-5ms delay.";
+            const isDark = document.documentElement.classList.contains('dark');
+            const themeIcon = document.getElementById('theme-icon');
+            if (themeIcon) {
+                themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
             }
 
-            alertDiv.innerHTML = 
-                '<div class="flex items-center gap-md text-left w-full">' +
-                    '<span class="material-symbols-outlined text-primary text-3xl">info</span>' +
-                    '<div class="space-y-xs flex-1">' +
-                        '<h3 class="font-label-md text-label-md text-primary font-bold uppercase tracking-wider">' + title + '</h3>' +
-                        '<p class="font-body-sm text-body-sm text-on-surface-variant">' +
-                            desc +
-                        '</p>' +
-                    '</div>' +
-                '</div>';
+            const alertDiv = document.getElementById('compat-alert');
+            const connectBtn = document.getElementById('connect-btn');
+            const btnText = document.getElementById('btn-text');
+            const btnIcon = document.getElementById('btn-icon');
+            
+            alertDiv.classList.remove('hidden', 'border-error/20');
+            
+            if (ACTIVE_MODE === "quality" && typeof AudioDecoder === "undefined") {
+                // Style as warning card using amber/error tones
+                alertDiv.classList.add('border-error/30', 'bg-error/5');
+                
+                // Show clear, user-friendly assistance in English
+                alertDiv.innerHTML = 
+                    '<div class="flex flex-col md:flex-row items-start gap-md text-left w-full p-1">' +
+                        '<span class="material-symbols-outlined text-error text-3xl shrink-0">warning</span>' +
+                        '<div class="space-y-sm flex-1">' +
+                            '<h3 class="font-label-md text-label-md text-error font-bold uppercase tracking-wider">Quality Mode Unavailable</h3>' +
+                            '<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">' +
+                                'Your browser does not support native <strong>Opus WebCodecs (AudioDecoder)</strong> decoding under insecure connections. ' +
+                                'This happens because you are accessing this app over standard HTTP (local IP address <code>' + window.location.hostname + '</code>) rather than a secure context (HTTPS or localhost).' +
+                            '</p>' +
+                            '<div class="p-sm rounded bg-surface-container-high dark:bg-surface-container-highest border border-outline-variant/30">' +
+                                '<p class="font-body-sm text-body-sm font-semibold text-primary dark:text-primary-fixed-dim">' +
+                                    '💡 Quick Solution:<br>' +
+                                    'On the transmitting phone, change the transmission quality to "Balanced" or "Low Latency". ' +
+                                    'These modes use standard, widely compatible audio formats that work instantly on any browser, even without HTTPS!' +
+                                '</p>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>';
+                
+                // Refactor button styles to indicate action is blocked
+                connectBtn.classList.replace('bg-primary', 'bg-error');
+                connectBtn.classList.replace('dark:bg-primary-container', 'dark:bg-error/30');
+                btnText.textContent = 'Unsupported / Change Mode';
+                btnIcon.textContent = 'warning';
+                
+                // Prevent connection clicks
+                window.handleConnect = () => {
+                    alert("Notice: Your browser cannot decode Opus over insecure HTTP. Please change the audio mode on the transmitting device to 'Balanced' or 'Low Latency', then refresh this page.");
+                };
+            } else {
+                alertDiv.classList.add('border-primary/20', 'bg-primary-container/10');
+                
+                let title = "High Fidelity Streaming";
+                let desc = "Streaming audio natively over ultra-compatible formats.";
+                if (ACTIVE_MODE === "quality") {
+                    title = "High-Fidelity Opus Active";
+                    desc = "Streaming audio compressed via standard Opus format with high-fidelity sound quality.";
+                } else if (ACTIVE_MODE === "balanced") {
+                    title = "Balanced Latency PCM Active";
+                    desc = "Streaming audio over high-speed PCM with optimal noise/jitter reduction.";
+                } else if (ACTIVE_MODE === "ultrafast") {
+                    title = "Ultrafast Low-Latency Active";
+                    desc = "Streaming raw PCM directly with minimal buffering to achieve sub-5ms delay.";
+                }
+
+                alertDiv.innerHTML = 
+                    '<div class="flex items-center gap-md text-left w-full">' +
+                        '<span class="material-symbols-outlined text-primary text-3xl">info</span>' +
+                        '<div class="space-y-xs flex-1">' +
+                            '<h3 class="font-label-md text-label-md text-primary font-bold uppercase tracking-wider">' + title + '</h3>' +
+                            '<p class="font-body-sm text-body-sm text-on-surface-variant">' +
+                                desc +
+                            '</p>' +
+                        '</div>' +
+                    '</div>';
+            }
         });
     </script>
 </body>
