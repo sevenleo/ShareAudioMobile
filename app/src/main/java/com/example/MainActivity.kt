@@ -192,20 +192,27 @@ fun generateQrCodeBitmap(text: String, size: Int): android.graphics.Bitmap? {
 }
 
 @Composable
-fun LogoIcon(modifier: Modifier = Modifier) {
+fun LogoIcon(
+    modifier: Modifier = Modifier,
+    color: Color? = null
+) {
     Canvas(modifier = modifier) {
         val scaleX = size.width / 24.0f
         val scaleY = size.height / 24.0f
         
-        val startOffset = androidx.compose.ui.geometry.Offset(12.0f * scaleX, 24.0f * scaleY)
-        val endOffset = androidx.compose.ui.geometry.Offset(12.0f * scaleX, 0.0f * scaleY)
-        val gradient = Brush.linearGradient(
-            colors = listOf(Color(0xFF00A8FF), Color(0xFF2EF598)),
-            start = startOffset,
-            end = endOffset
-        )
+        val brush = if (color != null) {
+            androidx.compose.ui.graphics.SolidColor(color)
+        } else {
+            val startOffset = androidx.compose.ui.geometry.Offset(12.0f * scaleX, 24.0f * scaleY)
+            val endOffset = androidx.compose.ui.geometry.Offset(12.0f * scaleX, 0.0f * scaleY)
+            Brush.linearGradient(
+                colors = listOf(Color(0xFF00A8FF), Color(0xFF2EF598)),
+                start = startOffset,
+                end = endOffset
+            )
+        }
         
-        val strokeWidthPx = 1.5f * scaleX
+        val strokeWidthPx = 1.8f * scaleX
         
         val bars = listOf(
             3.0f to (11.0f..13.0f),
@@ -221,7 +228,7 @@ fun LogoIcon(modifier: Modifier = Modifier) {
             val x = bar.first
             val yRange = bar.second
             drawLine(
-                brush = gradient,
+                brush = brush,
                 start = androidx.compose.ui.geometry.Offset(x * scaleX, yRange.start * scaleY),
                 end = androidx.compose.ui.geometry.Offset(x * scaleX, yRange.endInclusive * scaleY),
                 strokeWidth = strokeWidthPx,
@@ -254,9 +261,6 @@ fun Header(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                LogoIcon(
-                    modifier = Modifier.size(32.dp)
-                )
                 Text(
                     text = "ShareAudioLite",
                     style = MaterialTheme.typography.titleLarge.copy(
@@ -384,14 +388,13 @@ fun TransmitterScreen(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = if (isRunning) Icons.Default.StopCircle else Icons.Default.Sensors,
-                        contentDescription = "Stream state icon",
-                        tint = if (isDark) {
-                            if (isRunning) Color(0xFFE4E4E7) else Color(0xFF000000)
-                        } else {
-                            if (isRunning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimary
-                        },
+                    val iconColor = if (isDark) {
+                        if (isRunning) Color(0xFFE4E4E7) else Color(0xFF000000)
+                    } else {
+                        if (isRunning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimary
+                    }
+                    LogoIcon(
+                        color = iconColor,
                         modifier = Modifier.size(32.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
