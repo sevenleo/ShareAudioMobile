@@ -33,8 +33,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -46,7 +50,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.ui.theme.MyApplicationTheme
-import com.example.ui.theme.VividPrimary
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -227,7 +230,9 @@ fun Header(
 
             IconButton(
                 onClick = onThemeToggle,
-                modifier = Modifier.testTag("theme_toggle")
+                modifier = Modifier
+                    .testTag("theme_toggle")
+                    .tvFocusable(shape = CircleShape, borderWidth = 2.dp, borderColor = Color(0xFF52B3FF))
             ) {
                 Icon(
                     imageVector = if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
@@ -264,23 +269,44 @@ fun TransmitterScreen(
 
         // Action Streaming Button
         item {
+            val isDark = isSystemInDarkTheme()
             val isRunning = serviceState is AudioStreamingService.Companion.State.Streaming
             val isStarting = serviceState is AudioStreamingService.Companion.State.Starting
 
             val buttonBrush = if (isRunning) {
-                Brush.linearGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.error,
-                        MaterialTheme.colorScheme.errorContainer
+                if (isDark) {
+                    // Monochrome neutral Stop button for dark theme
+                    Brush.linearGradient(
+                        colors = listOf(
+                            Color(0xFF27272A),
+                            Color(0xFF18181B)
+                        )
                     )
-                )
+                } else {
+                    Brush.linearGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.error,
+                            MaterialTheme.colorScheme.errorContainer
+                        )
+                    )
+                }
             } else {
-                Brush.linearGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.primary,
-                        MaterialTheme.colorScheme.tertiary
+                if (isDark) {
+                    // Start Streaming button in beautiful electric light blue for dark theme
+                    Brush.linearGradient(
+                        colors = listOf(
+                            Color(0xFF52B3FF), // Gorgeous Vivid Light Blue
+                            Color(0xFF007BFF)  // Premium Depth Blue
+                        )
                     )
-                )
+                } else {
+                    Brush.linearGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.primary,
+                            MaterialTheme.colorScheme.tertiary
+                        )
+                    )
+                }
             }
 
             Button(
@@ -300,10 +326,17 @@ fun TransmitterScreen(
                     .clip(RoundedCornerShape(9999.dp))
                     .border(
                         width = 1.dp,
-                        color = if (isRunning) MaterialTheme.colorScheme.error.copy(alpha = 0.3f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
+                        color = if (isDark) {
+                            Color.Transparent
+                        } else if (isRunning) {
+                            MaterialTheme.colorScheme.error.copy(alpha = 0.3f)
+                        } else {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                        },
                         shape = RoundedCornerShape(9999.dp)
                     )
                     .testTag("stream_toggle_button")
+                    .tvFocusable(shape = RoundedCornerShape(9999.dp), borderWidth = 3.dp, borderColor = Color(0xFF52B3FF))
             ) {
                 Row(
                     modifier = Modifier
@@ -316,7 +349,11 @@ fun TransmitterScreen(
                     Icon(
                         imageVector = if (isRunning) Icons.Default.StopCircle else Icons.Default.Sensors,
                         contentDescription = "Stream state icon",
-                        tint = if (isRunning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimary,
+                        tint = if (isDark) {
+                            if (isRunning) Color(0xFFE4E4E7) else Color(0xFF000000)
+                        } else {
+                            if (isRunning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimary
+                        },
                         modifier = Modifier.size(32.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
@@ -324,7 +361,11 @@ fun TransmitterScreen(
                         text = if (isRunning) "Stop Streaming" else if (isStarting) "Starting..." else "Start Streaming",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = if (isRunning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimary
+                            color = if (isDark) {
+                                if (isRunning) Color(0xFFE4E4E7) else Color(0xFF000000)
+                            } else {
+                                if (isRunning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimary
+                            }
                         )
                     )
                 }
@@ -500,20 +541,21 @@ fun StatusCard(
                 when (state) {
                     is AudioStreamingService.Companion.State.Streaming -> {
                         // Glowing animated ring
+                        val primaryColor = MaterialTheme.colorScheme.primary
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             drawCircle(
-                                color = VividPrimary.copy(alpha = alphaPulse * 0.15f),
+                                color = primaryColor.copy(alpha = alphaPulse * 0.15f),
                                 radius = size.minDimension / 2f * scalePulse
                             )
                             drawCircle(
-                                color = VividPrimary.copy(alpha = 0.1f),
+                                color = primaryColor.copy(alpha = 0.1f),
                                 radius = size.minDimension / 2.5f
                             )
                         }
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .background(VividPrimary, CircleShape),
+                                .background(primaryColor, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -679,7 +721,10 @@ fun InfoTile(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                IconButton(onClick = onCopy) {
+                IconButton(
+                    onClick = onCopy,
+                    modifier = Modifier.tvFocusable(shape = CircleShape, borderWidth = 2.dp, borderColor = Color(0xFF52B3FF))
+                ) {
                     Icon(
                         imageVector = Icons.Default.ContentCopy,
                         contentDescription = "Copy text",
@@ -687,7 +732,10 @@ fun InfoTile(
                     )
                 }
                 if (onShare != null) {
-                    IconButton(onClick = onShare) {
+                    IconButton(
+                        onClick = onShare,
+                        modifier = Modifier.tvFocusable(shape = CircleShape, borderWidth = 2.dp, borderColor = Color(0xFF52B3FF))
+                    ) {
                         Icon(
                             imageVector = Icons.Default.Share,
                             contentDescription = "Share text",
@@ -727,6 +775,7 @@ fun QrCodeCard(
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color.White)
                     .clickable { onZoomClick() }
+                    .tvFocusable(shape = RoundedCornerShape(12.dp), borderWidth = 3.dp, borderColor = Color(0xFF52B3FF))
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f), RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
@@ -795,27 +844,28 @@ fun SettingsScreen() {
     var selectedMode by remember { mutableStateOf(initialMode) }
     val serviceState by AudioStreamingService.serviceState.collectAsState()
 
+    val isDark = isSystemInDarkTheme()
     val options = listOf(
         AudioModeOption(
             id = "quality",
             title = "Modo Qualidade",
             description = "Qualidade máxima usando compressão de áudio Opus (128kbps) de alta fidelidade. Ideal para músicas com delay padrão (~15ms).",
             icon = Icons.Default.MusicNote,
-            color = MaterialTheme.colorScheme.primary
+            color = if (isDark) Color.White else MaterialTheme.colorScheme.primary
         ),
         AudioModeOption(
             id = "balanced",
             title = "Modo Equilibrado",
             description = "Equilíbrio perfeito. Transmissão PCM sem perdas com tamanho de buffer médio. Delay baixo (~10ms) e áudio estável.",
             icon = Icons.Default.GraphicEq,
-            color = MaterialTheme.colorScheme.secondary
+            color = if (isDark) Color(0xFFD4D4D8) else MaterialTheme.colorScheme.secondary
         ),
         AudioModeOption(
             id = "ultrafast",
             title = "Modo Ultrafast",
             description = "Delay mínimo absoluto (~3ms). Transmissão PCM direta com micro buffer. Pode apresentar ruidos em conexões Wi-Fi instáveis.",
             icon = Icons.Default.Speed,
-            color = MaterialTheme.colorScheme.tertiary
+            color = if (isDark) Color(0xFFA1A1AA) else MaterialTheme.colorScheme.tertiary
         )
     )
 
@@ -867,6 +917,7 @@ fun SettingsScreen() {
                             }
                         }
                         .testTag("audio_mode_${option.id}")
+                        .tvFocusable(shape = RoundedCornerShape(16.dp), borderWidth = 3.dp, borderColor = Color(0xFF52B3FF))
                 ) {
                     Row(
                         modifier = Modifier.padding(16.dp),
@@ -1022,7 +1073,8 @@ fun BottomNavBar(
                     imageVector = if (currentTab == "transmitter") Icons.Default.Sensors else Icons.Outlined.Sensors,
                     contentDescription = "Transmitter icon"
                 )
-            }
+            },
+            modifier = Modifier.tvFocusable(shape = RoundedCornerShape(16.dp), borderWidth = 2.dp)
         )
         NavigationBarItem(
             selected = currentTab == "settings",
@@ -1033,7 +1085,8 @@ fun BottomNavBar(
                     imageVector = if (currentTab == "settings") Icons.Default.Settings else Icons.Outlined.Settings,
                     contentDescription = "Settings icon"
                 )
-            }
+            },
+            modifier = Modifier.tvFocusable(shape = RoundedCornerShape(16.dp), borderWidth = 2.dp)
         )
     }
 }
@@ -1055,6 +1108,28 @@ fun shareText(context: Context, title: String, text: String) {
         putExtra(Intent.EXTRA_TEXT, text)
     }
     context.startActivity(Intent.createChooser(intent, "Share Stream Link"))
+}
+
+@Composable
+fun Modifier.tvFocusable(
+    shape: Shape = RoundedCornerShape(12.dp),
+    borderWidth: Dp = 3.dp,
+    borderColor: Color = Color(0xFF52B3FF)
+): Modifier {
+    var isFocused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (isFocused) 1.05f else 1.0f,
+        animationSpec = tween(durationMillis = 150),
+        label = "tv_focus_scale"
+    )
+    return this
+        .onFocusChanged { isFocused = it.isFocused }
+        .scale(scale)
+        .border(
+            width = if (isFocused) borderWidth else 0.dp,
+            color = if (isFocused) borderColor else Color.Transparent,
+            shape = shape
+        )
 }
 
 @Preview(showBackground = true)
