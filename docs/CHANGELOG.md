@@ -1,46 +1,61 @@
 # CHANGELOG - ShareAudioLite
 
-Este arquivo registra o histórico de alterações, melhorias, otimizações e correções feitas no ecossistema do aplicativo **ShareAudioLite**.
+This file records the history of changes, improvements, optimizations, and bug fixes made to the **ShareAudioLite** application ecosystem.
 
 ---
 
-## [v1.2.0] - 2026-07-05 (Atualização Atual)
-### 🚀 Adicionado
-* **Novo Seletor de Modos de Transmissão (3 Opções):**
-  * Substituição do interruptor liga/desliga clássico "Modo Ultrafast" por uma interface limpa, informativa e moderna contendo cartões dinâmicos com seletores para os modos: **Qualidade**, **Equilibrado** e **Ultrafast**.
-* **Modo Equilibrado (Balanced Mode):**
-  * Criação do modo intermediário focado em balancear estabilidade de conexão e baixíssima latência usando buffers de 2048 bytes e agendador WebAudio dinâmico de 10ms.
-* **Modo Qualidade com Opus Codec Reintroduzido:**
-  * Reincorporado o encoder nativo `MediaCodec` para Opus a 128kbps, garantindo fidelidade sonora máxima e menor uso de largura de banda.
-* **Documentação Oficial:**
-  * Criação da pasta de documentação `/docs` contendo os arquivos descritivos `README.md`, `CHANGELOG.md` e `DESIGN.md`.
-
-### ⚡ Otimizações
-* **Jitter Buffer Adaptativo Unificado:**
-  * O player web (JavaScript) agora ajusta dinamicamente os parâmetros de descarte de pacotes atrasados e o alvo de buffer com base na seleção de modo enviada pelo servidor Android.
-* **Reinicio de Pipeline Suave:**
-  * Alterações de modos no painel de configurações realizam o reinício imediato e automático do pipeline de captura em segundo plano sem a necessidade de intervenção manual do usuário.
+## [v1.2.1] - 2026-07-06 (Latest Visual & UX Polish)
+### 🎨 Web & App Design Polish
+* **True M3 Theme Alignment:**
+  * Fixed a light mode bug where background components used dark-grey colors. The web client light mode is now pristine white/light-blue with blue accents, perfectly complementing the elegant slate-blue dark theme.
+  * Corrected all text and semantic color mappings so texts remain perfectly readable across light/dark transitions (e.g., maintaining high contrast for labels and error components).
+* **Two-Column Desktop Layout:**
+  * Restructured the web client for desktop screens to automatically arrange branding and interaction cards side-by-side (two-column grid). This eliminates vertical scrolling on larger displays while gracefully cascading into a focused vertical stack on mobile devices.
+* **Full English Translation:**
+  * Fully localized all web client messages, Opus compatibility warnings, and troubleshooting guide details into clean, natural English.
+  * Localized the mobile App Settings/Mode selection panel copy into English, ensuring 100% language consistency.
+* **Refined Native UI Interaction States:**
+  * Reworked the Jetpack Compose cards in the mobile app settings. Removed confusing custom static color definitions to strictly utilize dynamic M3 semantic color variables (`primaryContainer`, `primary`, `surface`, etc.), delivering clear, glowing visual feedback on the active selection state.
 
 ---
 
-## [v1.1.0] - Histórico Recente
-### 🚀 Adicionado
-* **Suporte Nativo a PCM:**
-  * Introdução da transmissão de áudio PCM de 48,000Hz diretamente pela porta HTTP, simplificando os processos e removendo overhead de compressão quando a latência mínima é desejada.
-* **Otimização de Buffers:**
-  * Redução agressiva no tamanho de buffers internos de leitura do microfone/sistema do Android.
+## [v1.2.0] - 2026-07-05 (Transmission Modes Update)
+### 🚀 Added
+* **Dynamic Mode Selection Panel (3 Options):**
+  * Replaced the classic "Ultrafast" toggle switch with an intuitive, detailed card panel offering three choices: **Quality**, **Balanced**, and **Ultrafast**.
+* **Balanced Mode (PCM Direct):**
+  * Created a middle-ground streaming mode that balances connection stability and low latency using 2048-byte buffer chunks and a 10ms dynamic WebAudio playback target.
+* **Reintroduced Quality Mode (Opus Codec):**
+  * Re-integrated the native Android `MediaCodec` pipeline for Opus audio compression at 128kbps, maximizing sound quality while reducing network bandwidth.
+* **Official Documentation:**
+  * Established the `/docs` path housing `README.md`, `CHANGELOG.md`, and `DESIGN.md`.
 
-### 🐛 Corrigido
-* **Bugs de Concorrência de Threads:**
-  * Correção de concorrência ao gerenciar multiplos clientes conectados simultaneamente ao servidor HTTP.
+### ⚡ Optimizations
+* **Adaptive Jitter Buffer Engine:**
+  * Upgraded the HTML5 web client to automatically adjust packet dropping margins and buffer scheduling based on the transmission mode received from the Android host.
+* **Seamless Pipeline Recycles:**
+  * Switching streaming modes via the mobile settings panel now triggers an instant background recycling of the recording pipeline without requiring service reboots or manual actions.
 
 ---
 
-## [v1.0.0] - Versão Inicial
-### 🚀 Adicionado
-* **Captura de Áudio Interno:**
-  * Uso da API de captura nativa do Android Q+ (`AudioPlaybackCaptureConfiguration`).
-* **Servidor HTTP Embarcado:**
-  * Servidor web leve rodando em porta local (8080) distribuindo o player web autônomo em HTML5 com visualizadores e controles de áudio dinâmicos.
-* **Geração de QR Code:**
-  * QRCode interativo para pareamento rápido de dispositivos na mesma Wi-Fi.
+## [v1.1.0] - Direct PCM Release
+### 🚀 Added
+* **Native PCM Support:**
+  * Implemented direct raw 48,000Hz PCM streaming over HTTP, bypassing compression steps to achieve near-zero hardware encoding latency.
+* **Buffer Shrinkage:**
+  * Aggressively reduced internal Android microphone/system recording capture buffers.
+
+### 🐛 Fixed
+* **Multi-Client Concurrency:**
+  * Corrected multi-thread sync issues when handling several concurrent browser receiver connections.
+
+---
+
+## [v1.0.0] - Initial Version
+### 🚀 Added
+* **System Loopback Audio Capture:**
+  * Integrated native Android 10+ internal audio capture (`AudioPlaybackCaptureConfiguration`).
+* **Embedded HTTP Server:**
+  * Integrated a lightweight server (port 8080) serving a standalone HTML5/JS receiver with realtime audio synthesis and visualization features.
+* **Interactive QR Code:**
+  * Added instant QR Code generation for seamless browser pairing across the local Wi-Fi.

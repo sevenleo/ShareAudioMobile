@@ -1,42 +1,42 @@
-# ShareAudioLite - Transmissão de Áudio em Tempo Real via Rede Local
+# ShareAudioLite - Real-Time Audio Streaming via Local Area Network
 
-O **ShareAudioLite** é um aplicativo Android inovador projetado para capturar e transmitir o áudio do sistema (músicas, jogos, players de mídia) em tempo real para qualquer navegador na mesma rede local, com o mínimo absoluto de latência.
-
----
-
-## 🚀 Como Funciona?
-
-O aplicativo inicializa um servidor HTTP e WebSocket de alto desempenho diretamente no celular Android. Ao acessar o endereço disponibilizado (ou escanear o QR Code) em qualquer outro dispositivo conectado à mesma rede Wi-Fi, o usuário pode escutar o áudio do celular de forma instantânea, limpa e sincronizada.
+**ShareAudioLite** is an innovative Android application designed to capture and stream system audio (music, games, media players) in real-time to any browser on the same local network with the absolute minimum latency.
 
 ---
 
-## ⚡ Modos de Latência e Qualidade
+## 🚀 How It Works
 
-O aplicativo oferece 3 modos de sintonia refinada de áudio, permitindo que você adapte a transmissão ao seu ambiente de rede e preferência de uso:
-
-### 1. 🎨 Modo Qualidade (Opus Codec)
-* **Tecnologia:** Compressão inteligente via codec de áudio industrial **Opus** (MediaCodec nativo a 128kbps, estéreo, 48kHz).
-* **Buffer de Reprodução Web:** ~15ms (latência total de ponta a ponta ~40ms).
-* **Tamanho do Bloco de Captura:** 4096 bytes (21.3ms).
-* **Uso Recomendado:** Ouvir músicas, assistir a vídeos e transmissões de alta fidelidade onde a qualidade sonora cristalina é prioritária. O consumo de banda é extremamente reduzido e é virtualmente imune a oscilações normais de redes Wi-Fi.
-
-### 2. ⚖️ Modo Equilibrado (PCM Direct)
-* **Tecnologia:** Transmissão de áudio digital bruto de 16 bits PCM (estéreo, 48kHz) em pedaços de tamanho médio.
-* **Buffer de Reprodução Web:** ~10ms (latência total de ponta a ponta ~20ms).
-* **Tamanho do Bloco de Captura:** 2048 bytes (10.6ms).
-* **Uso Recomendado:** O ponto de equilíbrio ideal. Oferece uma latência notavelmente reduzida sem introduzir chiados ou cortes comuns de conexões móveis instáveis. Perfeito para uso diário em notebooks ou TVs.
-
-### 3. ⚡ Modo Ultrafast (PCM Direct Micro-Buffer)
-* **Tecnologia:** Transmissão de áudio puro PCM (16 bits, estéreo, 48kHz) sem nenhum processamento intermediário e com micro-buffers adaptativos extremistas.
-* **Buffer de Reprodução Web:** ~3ms (latência total de ponta a ponta sub-10ms).
-* **Tamanho do Bloco de Captura:** 1024 bytes (5.3ms).
-* **Uso Recomendado:** Atividades de precisão absoluta, como jogos competitivos e monitoramento de áudio ao vivo. Devido ao buffer quase inexistente, este modo exige uma conexão Wi-Fi de alta estabilidade e sinal forte para evitar estalos na reprodução.
+The application initializes a high-performance HTTP and WebSocket server directly on the Android device. By accessing the provided address (or scanning the QR Code) on any other device connected to the same Wi-Fi network, the user can instantly listen to the phone's audio in a clean, synchronized manner.
 
 ---
 
-## 🛠️ Requisitos e Recursos Técnicos
+## ⚡ Latency & Quality Modes
 
-* **Versão Mínima do Android:** Android 10 (API 29+) para suporte à API de Captura de Reprodução de Áudio (`AudioPlaybackCapture`).
-* **Formatos Suportados:** Áudios não protegidos por DRM (streams do Chrome, YouTube, jogos, Spotify, etc.). Áudios protegidos por políticas restritivas do aplicativo de origem podem ser silenciados pelo próprio sistema Android.
-* **Segurança:** A captura requer consentimento explícito em tempo real do usuário por meio do prompt de gravação de tela/áudio nativo do Android.
-* **Interface:** Totalmente projetada seguindo as diretrizes do **Material Design 3 (M3)**, com suporte a cores dinâmicas e transições visuais fluidas.
+The app offers 3 fine-tuned audio modes, allowing you to adapt transmission to your network environment and usage preference:
+
+### 1. 🎨 Quality Mode (Opus Codec)
+* **Technology:** Smart compression via the industry-standard **Opus** audio codec (native MediaCodec at 128kbps, stereo, 48kHz).
+* **Web Playback Buffer:** ~15ms (total end-to-end latency ~40ms).
+* **Capture Chunk Size:** 4096 bytes (21.3ms).
+* **Recommended Use:** Listening to music, watching videos, and high-fidelity streams where crystal-clear sound quality is priority. Network bandwidth consumption is extremely low, and it is virtually immune to normal Wi-Fi network fluctuations.
+
+### 2. ⚖️ Balanced Mode (PCM Direct)
+* **Technology:** Raw 16-bit PCM digital audio transmission (stereo, 48kHz) in medium-sized chunks.
+* **Web Playback Buffer:** ~10ms (total end-to-end latency ~20ms).
+* **Capture Chunk Size:** 2048 bytes (10.6ms).
+* **Recommended Use:** The ideal sweet spot. Offers notably reduced latency without introducing the crackling or dropouts common to unstable connections. Perfect for daily use on notebooks or smart TVs.
+
+### 3. ⚡ Ultrafast Mode (PCM Direct Micro-Buffer)
+* **Technology:** Pure PCM audio transmission (16-bit, stereo, 48kHz) without intermediate processing and using aggressive adaptive micro-buffers.
+* **Web Playback Buffer:** ~3ms (total end-to-end latency sub-10ms).
+* **Capture Chunk Size:** 1024 bytes (5.3ms).
+* **Recommended Use:** Absolute precision activities, such as competitive gaming and live audio monitoring. Due to the almost non-existent buffer, this mode requires a highly stable Wi-Fi connection with strong signal strength to avoid pops/crackles during playback.
+
+---
+
+## 🛠️ Technical Requirements & Features
+
+* **Minimum Android Version:** Android 10 (API 29+) for native Audio Playback Capture API (`AudioPlaybackCaptureConfiguration`) support.
+* **Supported Formats:** Non-DRM protected audio (Chrome streams, YouTube, games, Spotify, etc.). Audio protected by the originating app's restrictive policies may be silenced by the Android OS.
+* **Security:** Capture requires explicit real-time user consent via the native Android screen recording/audio capture prompt.
+* **User Interface:** Fully designed following **Material Design 3 (M3)** guidelines, featuring dynamic color support, clean layouts, and fluid visual transitions.

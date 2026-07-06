@@ -1,78 +1,78 @@
-# Como Compilar o Projeto em APK (BUILD.md)
+# How to Build the Project into an APK (BUILD.md)
 
-Este guia prático e direto explica as melhores formas de compilar o código-fonte do **ShareAudioLite** em um arquivo instalável (**APK**) para uso no seu celular Android.
-
----
-
-## 🛠️ Método 1: Gerando o APK no Google AI Studio (Nuvem)
-
-Se você estiver editando o projeto pelo navegador no **Google AI Studio**, você pode gerar o APK diretamente pela plataforma sem precisar instalar nada no seu computador:
-
-1. No menu superior direito (geralmente sob a engrenagem ou menu de configurações/opções do projeto).
-2. Clique na opção **"Generate APK / AAB"** ou similar.
-3. O servidor em nuvem compilará o aplicativo e oferecerá um botão para **Download** direto do arquivo `.apk`.
-4. Transfira o arquivo para o seu celular e instale (permita a instalação de fontes desconhecidas se solicitado).
+This practical and straightforward guide explains the best ways to compile the **ShareAudioLite** source code into an installable application package (**APK**) for your Android device.
 
 ---
 
-## 💻 Método 2: Compilação Local com Android Studio (Recomendado)
+## 🛠️ Method 1: Generating the APK in Google AI Studio (Cloud)
 
-Esta é a melhor forma para quem deseja desenvolver localmente, rodar em emuladores próprios ou fazer alterações profundas no código.
+If you are editing the project via the browser in **Google AI Studio**, you can build the APK directly through the platform without installing anything on your local computer:
 
-### Pré-requisitos
-* **Android Studio** (versão Ladybug ou superior instalada).
-* **JDK 17** ou superior configurada.
+1. Locate the top-right menu (usually under the settings gear or project configuration options).
+2. Click on the **"Generate APK / AAB"** option (or similar).
+3. The cloud build server will compile the application and provide a button for direct **Download** of the `.apk` file.
+4. Transfer the file to your mobile device and install it (enable installation from unknown sources if prompted).
 
-### Passo a Passo:
-1. Baixe o código-fonte como arquivo ZIP (clicando no botão de exportação no topo do AI Studio) ou faça um clone do repositório Git.
-2. Extraia o conteúdo e abra o **Android Studio**.
-3. Selecione a opção **"Open"** (Abrir) e selecione a pasta raiz do projeto que contém o arquivo `settings.gradle.kts`.
-4. Aguarde a sincronização inicial do Gradle (pode levar alguns minutos na primeira execução para baixar as dependências).
-5. No menu superior do Android Studio, clique em:
+---
+
+## 💻 Method 2: Local Compilation with Android Studio (Recommended)
+
+This is the best method for those wishing to develop locally, run on custom emulators, or make deep modifications to the codebase.
+
+### Prerequisites
+* **Android Studio** (Ladybug version or newer installed).
+* **JDK 17** or newer configured.
+
+### Step-by-Step Instructions:
+1. Download the source code as a ZIP file (click the export button at the top of AI Studio) or clone the Git repository.
+2. Extract the content and open **Android Studio**.
+3. Select **"Open"** and choose the root folder of the project containing the `settings.gradle.kts` file.
+4. Wait for the initial Gradle sync to complete (this may take a few minutes on the first run to download dependencies).
+5. In the top menu of Android Studio, click:
    * `Build` -> `Build Bundle(s) / APK(s)` -> `Build APK(s)`.
-6. Após a conclusão, uma notificação aparecerá no canto inferior direito. Clique em **"locate"** para abrir a pasta com o arquivo **`app-debug.apk`** pronto para instalar.
+6. Once completed, a notification will appear in the bottom-right corner. Click **"locate"** to open the folder containing the ready-to-install **`app-debug.apk`** file.
 
 ---
 
-## ⌨️ Método 3: Compilação via Linha de Comando (Terminal)
+## ⌨️ Method 3: Command Line Compilation (Terminal)
 
-Se você preferir compilar usando apenas o terminal, sem abrir a interface pesada do Android Studio:
+If you prefer to compile using only the terminal without launching the resource-heavy Android Studio interface:
 
-### Passo a Passo:
-1. Abra o terminal na pasta raiz do projeto.
-2. Certifique-se de que a variável de ambiente `JAVA_HOME` está apontando para o JDK 17+.
-3. Execute o comando de compilação:
+### Step-by-Step Instructions:
+1. Open the terminal in the root folder of the project.
+2. Make sure the `JAVA_HOME` environment variable is pointing to JDK 17+.
+3. Run the compilation command:
 
-#### No Linux / macOS:
+#### On Linux / macOS:
 ```bash
 ./gradlew assembleDebug
 ```
 
-#### No Windows (Command Prompt ou PowerShell):
+#### On Windows (Command Prompt or PowerShell):
 ```powershell
 gradlew.bat assembleDebug
 ```
 
-### Onde encontrar o APK gerado?
-Após o terminal exibir `BUILD SUCCESSFUL`, o seu arquivo APK estará localizado no seguinte caminho a partir da raiz do projeto:
+### Where to find the generated APK?
+After the terminal outputs `BUILD SUCCESSFUL`, your APK file will be located in the following path relative to the project root:
 ```
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
 ---
 
-## 🔒 Gerando uma Versão de Produção (Release Assinado)
+## 🔒 Generating a Production Version (Signed Release)
 
-Para distribuir o aplicativo ou instalar de forma definitiva com otimizações de tamanho de código, compile uma versão de **Release**:
+To distribute the application or install it permanently with code size optimizations, compile a **Release** version:
 
 ```bash
-# Terminal local
+# Local terminal
 ./gradlew assembleRelease
 ```
 
-O arquivo gerado estará em:
+The generated file will be at:
 ```
 app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
-*Nota: Para instalar um APK de Release no celular, ele precisa ser assinado digitalmente com uma chave de segurança própria utilizando o utilitário `apksigner` do Android SDK ou configurando o assistente de assinatura visual em `Build -> Generate Signed Bundle / APK` no Android Studio.*
+*Note: To install a Release APK on a phone, it must be digitally signed with a security key using the `apksigner` utility from the Android SDK or by configuring the visual signing assistant in `Build -> Generate Signed Bundle / APK` in Android Studio.*
