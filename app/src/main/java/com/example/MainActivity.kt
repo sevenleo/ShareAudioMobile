@@ -820,8 +820,7 @@ data class AudioModeOption(
     val id: String,
     val title: String,
     val description: String,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector,
-    val color: androidx.compose.ui.graphics.Color
+    val icon: androidx.compose.ui.graphics.vector.ImageVector
 )
 
 @Composable
@@ -844,28 +843,24 @@ fun SettingsScreen() {
     var selectedMode by remember { mutableStateOf(initialMode) }
     val serviceState by AudioStreamingService.serviceState.collectAsState()
 
-    val isDark = isSystemInDarkTheme()
     val options = listOf(
         AudioModeOption(
             id = "quality",
-            title = "Modo Qualidade",
-            description = "Qualidade máxima usando compressão de áudio Opus (128kbps) de alta fidelidade. Ideal para músicas com delay padrão (~15ms).",
-            icon = Icons.Default.MusicNote,
-            color = if (isDark) Color.White else MaterialTheme.colorScheme.primary
+            title = "Quality Mode",
+            description = "Maximum quality using high-fidelity Opus audio compression (128kbps). Ideal for music with standard delay (~15ms).",
+            icon = Icons.Default.MusicNote
         ),
         AudioModeOption(
             id = "balanced",
-            title = "Modo Equilibrado",
-            description = "Equilíbrio perfeito. Transmissão PCM sem perdas com tamanho de buffer médio. Delay baixo (~10ms) e áudio estável.",
-            icon = Icons.Default.GraphicEq,
-            color = if (isDark) Color(0xFFD4D4D8) else MaterialTheme.colorScheme.secondary
+            title = "Balanced Mode",
+            description = "Perfect balance. Lossless PCM transmission with medium buffer size. Low delay (~10ms) and stable audio.",
+            icon = Icons.Default.GraphicEq
         ),
         AudioModeOption(
             id = "ultrafast",
-            title = "Modo Ultrafast",
-            description = "Delay mínimo absoluto (~3ms). Transmissão PCM direta com micro buffer. Pode apresentar ruidos em conexões Wi-Fi instáveis.",
-            icon = Icons.Default.Speed,
-            color = if (isDark) Color(0xFFA1A1AA) else MaterialTheme.colorScheme.tertiary
+            title = "Ultrafast Mode",
+            description = "Absolute minimum delay (~3ms). Direct PCM transmission with micro buffer. May experience minor crackles on unstable Wi-Fi connections.",
+            icon = Icons.Default.Speed
         )
     )
 
@@ -878,7 +873,7 @@ fun SettingsScreen() {
     ) {
         item {
             Text(
-                text = "Modo de Latência & Qualidade",
+                text = "Latency & Quality Mode",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(vertical = 8.dp)
@@ -891,13 +886,17 @@ fun SettingsScreen() {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = if (isSelected) {
-                        option.color.copy(alpha = 0.08f)
+                        MaterialTheme.colorScheme.primaryContainer
                     } else {
-                        MaterialTheme.colorScheme.surfaceContainerLow
+                        MaterialTheme.colorScheme.surface
                     },
                     border = androidx.compose.foundation.BorderStroke(
                         width = if (isSelected) 2.dp else 1.dp,
-                        color = if (isSelected) option.color else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
+                        }
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -925,14 +924,22 @@ fun SettingsScreen() {
                     ) {
                         Surface(
                             shape = CircleShape,
-                            color = if (isSelected) option.color.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant,
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            },
                             modifier = Modifier.size(48.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = option.icon,
                                     contentDescription = option.title,
-                                    tint = if (isSelected) option.color else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = if (isSelected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                                     modifier = Modifier.size(24.dp)
                                 )
                             }
@@ -942,7 +949,7 @@ fun SettingsScreen() {
                             Text(
                                 text = option.title,
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = if (isSelected) option.color else MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
@@ -956,7 +963,7 @@ fun SettingsScreen() {
                             selected = isSelected,
                             onClick = null, // Handled by outer clickable modifier
                             colors = RadioButtonDefaults.colors(
-                                selectedColor = option.color,
+                                selectedColor = MaterialTheme.colorScheme.primary,
                                 unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                             )
                         )

@@ -773,31 +773,31 @@ class AudioStreamingService : Service() {
     </script>
     <style>
         :root {
-            --color-primary: #2563EB;
-            --color-primary-container: #EFF6FF;
+            --color-primary: #0050CB;
+            --color-primary-container: #DAE1FF;
             --color-on-primary: #FFFFFF;
-            --color-on-primary-container: #1E40AF;
+            --color-on-primary-container: #001849;
             
-            --color-secondary: #0F766E;
-            --color-secondary-container: #F0FDFA;
+            --color-secondary: #00696F;
+            --color-secondary-container: #74F5FF;
             --color-on-secondary: #FFFFFF;
-            --color-on-secondary-container: #115E59;
+            --color-on-secondary-container: #002022;
             
-            --color-tertiary: #7C3AED;
-            --color-tertiary-container: #F5F3FF;
+            --color-tertiary: #4345D1;
+            --color-tertiary-container: #E1E0FF;
             --color-on-tertiary: #FFFFFF;
-            --color-on-tertiary-container: #5B21B6;
+            --color-on-tertiary-container: #07006C;
             
-            --color-background: #F8FAFC;
-            --color-on-background: #0F172A;
+            --color-background: #FFFFFF;
+            --color-on-background: #131B2E;
             
             --color-surface: #FFFFFF;
-            --color-on-surface: #0F172A;
-            --color-surface-variant: #F1F5F9;
-            --color-on-surface-variant: #475569;
+            --color-on-surface: #131B2E;
+            --color-surface-variant: #F0F4FF;
+            --color-on-surface-variant: #424656;
             
-            --color-outline: #E2E8F0;
-            --color-outline-variant: #F1F5F9;
+            --color-outline: #727687;
+            --color-outline-variant: #C2C6D8;
             
             --color-error: #BA1A1A;
             --color-error-container: #FFDAD6;
@@ -805,35 +805,35 @@ class AudioStreamingService : Service() {
         }
 
         html.dark {
-            --color-primary: #FFFFFF;
-            --color-primary-container: #27272A;
-            --color-on-primary: #000000;
-            --color-on-primary-container: #FFFFFF;
+            --color-primary: #B3C5FF;
+            --color-primary-container: #003FA4;
+            --color-on-primary: #002A72;
+            --color-on-primary-container: #DAE1FF;
             
-            --color-secondary: #D4D4D8;
-            --color-secondary-container: #1E1E1E;
-            --color-on-secondary: #000000;
-            --color-on-secondary-container: #FFFFFF;
+            --color-secondary: #00DBC7;
+            --color-secondary-container: #004F54;
+            --color-on-secondary: #00373B;
+            --color-on-secondary-container: #74F5FF;
             
-            --color-tertiary: #8E8E93;
-            --color-tertiary-container: #1E1E1E;
-            --color-on-tertiary: #FFFFFF;
-            --color-on-tertiary-container: #FFFFFF;
+            --color-tertiary: #C0C1FF;
+            --color-tertiary-container: #2F2EBE;
+            --color-on-tertiary: #0B01A3;
+            --color-on-tertiary-container: #E1E0FF;
             
-            --color-background: #0A0A0A;
-            --color-on-background: #FFFFFF;
+            --color-background: #131B2E;
+            --color-on-background: #E2E2E9;
             
-            --color-surface: #161616;
-            --color-on-surface: #FFFFFF;
-            --color-surface-variant: #202020;
-            --color-on-surface-variant: #8E8E93;
+            --color-surface: #131B2E;
+            --color-on-surface: #E2E2E9;
+            --color-surface-variant: #424656;
+            --color-on-surface-variant: #C2C6D8;
             
-            --color-outline: #2C2C2E;
-            --color-outline-variant: #1C1C1E;
+            --color-outline: #8C90A1;
+            --color-outline-variant: #424656;
             
-            --color-error: #FFFFFF;
-            --color-error-container: #27272A;
-            --color-on-error: #000000;
+            --color-error: #FFB4AB;
+            --color-error-container: #93000A;
+            --color-on-error: #690005;
         }
 
         body {
@@ -848,15 +848,17 @@ class AudioStreamingService : Service() {
             vertical-align: middle;
         }
         .glass-card {
-            background: rgba(255, 255, 255, 0.7);
+            background: rgba(255, 255, 255, 0.85);
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            transition: background 0.3s ease, border-color 0.3s ease;
+            border: 1px solid rgba(0, 80, 203, 0.1);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.03);
+            transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
         }
         html.dark .glass-card {
-            background: rgba(22, 22, 22, 0.7);
-            border: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
         }
     </style>
 </head>
