@@ -291,75 +291,125 @@ class AudioStreamingService : Service() {
     private fun handleClientConnection(client: Socket) {
         serviceScope.launch(Dispatchers.IO) {
             try {
-                val reader = client.getInputStream().bufferedReader()
-                val reqLine = reader.readLine() ?: return@launch
-                val parts = reqLine.split(" ")
-                if (parts.size < 2) return@launch
-                val path = parts[1]
+                val rawInput = client.getInputStream()
+                val pushbackInput = java.io.PushbackInputStream(rawInput, 4)
+                val prefix = ByteArray(4)
+                var bytesRead = 0
+                var isHttp = false
 
-                // Read request headers
-                var headerLine: String? = reader.readLine()
-                while (!headerLine.isNullOrEmpty()) {
-                    headerLine = reader.readLine()
+                try {
+                    client.soTimeout = 150
+                    while (bytesRead < 4) {
+                        val r = pushbackInput.read(prefix, bytesRead, 4 - bytesRead)
+                        if (r == -1) break
+                        bytesRead += r
+                    }
+                    if (bytesRead == 4 &&
+                        prefix[0] == 'G'.code.toByte() &&
+                        prefix[1] == 'E'.code.toByte() &&
+                        prefix[2] == 'T'.code.toByte() &&
+                        prefix[3] == ' '.code.toByte()
+                    ) {
+                        isHttp = true
+                    }
+                } catch (e: java.net.SocketTimeoutException) {
+                    // Timeout expired - treat as native client
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error checking client header", e)
                 }
 
-                val out = client.getOutputStream()
+                // Push back any read bytes so the subsequent reader can read them
+                if (bytesRead > 0) {
+                    pushbackInput.unread(prefix, 0, bytesRead)
+                }
 
-                when {
-                    path.startsWith("/stream") -> {
-                        // Keep alive live audio stream
-                        val mode = getSelectedAudioMode()
-                        val format = if (mode == "quality") "opus" else "pcm"
-                        val headers = """
-                            HTTP/1.1 200 OK
-                            Content-Type: application/octet-stream
-                            Connection: keep-alive
-                            Access-Control-Allow-Origin: *
-                            
-                        """.trimIndent() + "\r\n"
-                        out.write(headers.toByteArray(Charsets.UTF_8))
-                        out.flush()
+                // Reset socket timeout back to 0 (infinite)
+                client.soTimeout = 0
 
-                        clientMutex.withLock {
-                            activeClients.add(ClientSession(client, format))
-                            _connectedClientsCount.value = activeClients.size
+                if (isHttp) {
+                    val reader = pushbackInput.bufferedReader()
+                    val reqLine = reader.readLine() ?: return@launch
+                    val parts = reqLine.split(" ")
+                    if (parts.size < 2) return@launch
+                    val path = parts[1]
+
+                    // Read request headers
+                    var headerLine: String? = reader.readLine()
+                    while (!headerLine.isNullOrEmpty()) {
+                        headerLine = reader.readLine()
+                    }
+
+                    val out = client.getOutputStream()
+
+                    when {
+                        path.startsWith("/stream") -> {
+                            // Keep alive live audio stream
+                            val mode = getSelectedAudioMode()
+                            val format = if (mode == "quality") "opus" else "pcm"
+                            val headers = """
+                                HTTP/1.1 200 OK
+                                Content-Type: application/octet-stream
+                                Connection: keep-alive
+                                Access-Control-Allow-Origin: *
+                                
+                            """.trimIndent() + "\r\n"
+                            out.write(headers.toByteArray(Charsets.UTF_8))
+                            out.flush()
+
+                            clientMutex.withLock {
+                                activeClients.add(ClientSession(client, format))
+                                _connectedClientsCount.value = activeClients.size
+                            }
+                        }
+                        path == "/info" -> {
+                            val clientsCount = clientMutex.withLock { activeClients.size }
+                            val codec = if (getSelectedAudioMode() == "quality") "opus" else "pcm"
+                            val json = """{"status":"streaming","connectedClients":$clientsCount,"sampleRate":48000,"channels":2,"codec":"$codec"}"""
+                            val response = """
+                                HTTP/1.1 200 OK
+                                Content-Type: application/json
+                                Content-Length: ${json.length}
+                                Access-Control-Allow-Origin: *
+                                Connection: close
+                                
+                            """.trimIndent() + "\r\n" + json
+                            out.write(response.toByteArray(Charsets.UTF_8))
+                            out.flush()
+                            client.close()
+                        }
+                        path == "/" || path.startsWith("/?") -> {
+                            val html = getReceiverHtml()
+                            val response = """
+                                HTTP/1.1 200 OK
+                                Content-Type: text/html; charset=utf-8
+                                Content-Length: ${html.toByteArray(Charsets.UTF_8).size}
+                                Access-Control-Allow-Origin: *
+                                Connection: close
+                                
+                            """.trimIndent() + "\r\n" + html
+                            out.write(response.toByteArray(Charsets.UTF_8))
+                            out.flush()
+                            client.close()
+                        }
+                        else -> {
+                            val notFound = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                            out.write(notFound.toByteArray(Charsets.UTF_8))
+                            out.flush()
+                            client.close()
                         }
                     }
-                    path == "/info" -> {
-                        val clientsCount = clientMutex.withLock { activeClients.size }
-                        val codec = if (getSelectedAudioMode() == "quality") "opus" else "pcm"
-                        val json = """{"status":"streaming","connectedClients":$clientsCount,"sampleRate":48000,"channels":2,"codec":"$codec"}"""
-                        val response = """
-                            HTTP/1.1 200 OK
-                            Content-Type: application/json
-                            Content-Length: ${json.length}
-                            Access-Control-Allow-Origin: *
-                            Connection: close
-                            
-                        """.trimIndent() + "\r\n" + json
-                        out.write(response.toByteArray(Charsets.UTF_8))
-                        out.flush()
-                        client.close()
-                    }
-                    path == "/" || path.startsWith("/?") -> {
-                        val html = getReceiverHtml()
-                        val response = """
-                            HTTP/1.1 200 OK
-                            Content-Type: text/html; charset=utf-8
-                            Content-Length: ${html.toByteArray(Charsets.UTF_8).size}
-                            Access-Control-Allow-Origin: *
-                            Connection: close
-                            
-                        """.trimIndent() + "\r\n" + html
-                        out.write(response.toByteArray(Charsets.UTF_8))
-                        out.flush()
-                        client.close()
-                    }
-                    else -> {
-                        val notFound = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-                        out.write(notFound.toByteArray(Charsets.UTF_8))
-                        out.flush()
-                        client.close()
+                } else {
+                    // Native client connection: Send SAL1 header and add to active clients directly
+                    val mode = getSelectedAudioMode()
+                    val header = buildSal1Header(mode)
+                    val out = client.getOutputStream()
+                    out.write(header)
+                    out.flush()
+
+                    val format = if (mode == "quality") "opus" else "pcm"
+                    clientMutex.withLock {
+                        activeClients.add(ClientSession(client, format))
+                        _connectedClientsCount.value = activeClients.size
                     }
                 }
             } catch (e: Exception) {
@@ -367,6 +417,48 @@ class AudioStreamingService : Service() {
                 try { client.close() } catch (ex: Exception) {}
             }
         }
+    }
+
+    private fun buildSal1Header(mode: String): ByteArray {
+        val header = ByteArray(16)
+        // Magic: "SAL1"
+        header[0] = 'S'.code.toByte()
+        header[1] = 'A'.code.toByte()
+        header[2] = 'L'.code.toByte()
+        header[3] = '1'.code.toByte()
+        // Version: 1
+        header[4] = 1.toByte()
+        // Mode
+        val modeByte = when (mode) {
+            "balanced" -> 1.toByte()
+            "ultrafast" -> 2.toByte()
+            else -> 3.toByte() // quality
+        }
+        header[5] = modeByte
+        // Codec: 1 = PCM, 2 = Opus
+        val codecByte = if (mode == "quality") 2.toByte() else 1.toByte()
+        header[6] = codecByte
+        // Channels: 2
+        header[7] = 2.toByte()
+        // Bytes/Sample: 2
+        header[8] = 2.toByte()
+        // Packet Size: Big-Endian uint16
+        val packetSize = when (mode) {
+            "balanced" -> 2048
+            "ultrafast" -> 1024
+            else -> 0
+        }
+        header[9] = ((packetSize shr 8) and 0xFF).toByte()
+        header[10] = (packetSize and 0xFF).toByte()
+        // Reserved: 0
+        header[11] = 0.toByte()
+        // Sample Rate: 48000 (0x0000BB80)
+        header[12] = 0.toByte()
+        header[13] = 0.toByte()
+        header[14] = 0xBB.toByte()
+        header[15] = 0x80.toByte()
+        
+        return header
     }
 
     private fun setupAudioCaptureAndEncoding() {
