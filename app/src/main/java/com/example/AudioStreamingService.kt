@@ -746,7 +746,7 @@ class AudioStreamingService : Service() {
                 val addrs = Collections.list(intf.inetAddresses)
                 for (addr in addrs) {
                     if (!addr.isLoopbackAddress && addr is Inet4Address) {
-                        val sAddr = addr.hostAddress
+                        val sAddr = addr.hostAddress ?: continue
                         // Ensure it's not a generic container default
                         if (!sAddr.startsWith("10.0.2.")) {
                             return sAddr

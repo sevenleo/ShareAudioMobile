@@ -14,8 +14,8 @@ android {
   compileSdk = 36
 
   defaultConfig {
-    applicationId = "com.example"
-    minSdk = 24
+    applicationId = "com.sevenleo.shareaudiolite"
+    minSdk = 23
     targetSdk = 36
     versionCode = 1
     versionName = "1.0"
