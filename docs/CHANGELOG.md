@@ -4,6 +4,22 @@ This file records the history of changes, improvements, optimizations, and bug f
 
 ---
 
+## [v1.5.0] - 2026-07-07 (Resilient Reconnection Loop & Branding Update)
+### 🔄 Seamless Native Reconnection System
+* **Persistent Connection Recovery:**
+  * Redesigned the native receiver streaming loop in `AudioReceiverService` to run inside a continuous lifecycle-aware coroutine scope.
+  * If the network connection is lost or interrupted, the service enters an auto-reconnection state, retrying every 2 seconds instead of shutting down.
+  * Closing or restarting the transmitter server no longer shuts down or errors out the client; the client remains in background "Connecting" state and seamlessly catches the stream once the server is back online.
+  * Conversely, restarting or reconnecting the client does not affect the transmitter's streaming lifecycle.
+* **Dynamic Status Synchronization:**
+  * Synchronized the foreground notification and in-app UI cards to accurately reflect when a connection is lost and a reconnection attempt is underway.
+
+### 🏷️ Package Identity & Brand Customization
+* **Application ID Customization:**
+  * Updated the default package name (Application ID) to `com.sevenleo.shareaudiolite` across build configurations.
+
+---
+
 ## [v1.4.0] - 2026-07-06 (Native Receiver Integration & Safety Controls)
 ### 🚀 Added Native Receiver System
 * **Native Android Client App:**

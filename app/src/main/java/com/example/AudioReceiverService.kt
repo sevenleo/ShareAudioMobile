@@ -99,207 +99,212 @@ class AudioReceiverService : Service() {
         startForegroundWithNotification("Connecting to $ip...")
 
         receiveJob = serviceScope.launch(Dispatchers.IO) {
-            var connection: HttpURLConnection? = null
-            var inputStream: BufferedInputStream? = null
-            var rawSocket: java.net.Socket? = null
-            try {
-                // Step 1: Detect server type and fetch metadata
-                var codec = "opus"
-                var isHttp = false
-
-                val probeSocket = java.net.Socket()
+            while (isActive) {
+                var connection: HttpURLConnection? = null
+                var inputStream: BufferedInputStream? = null
+                var rawSocket: java.net.Socket? = null
                 try {
-                    probeSocket.connect(java.net.InetSocketAddress(ip, 8080), 3000)
-                    probeSocket.tcpNoDelay = true
-                    
-                    val out = probeSocket.getOutputStream()
-                    out.write("GET /info HTTP/1.1\r\n\r\n".toByteArray(Charsets.UTF_8))
-                    out.flush()
-                    
-                    val inp = probeSocket.getInputStream()
-                    val initialBytes = ByteArray(16)
-                    var bytesRead = 0
-                    probeSocket.soTimeout = 3000
-                    while (bytesRead < 4) {
-                        val r = inp.read(initialBytes, bytesRead, 4 - bytesRead)
-                        if (r == -1) break
-                        bytesRead += r
-                    }
-                    
-                    if (bytesRead >= 4) {
-                        if (initialBytes[0] == 'H'.code.toByte() &&
-                            initialBytes[1] == 'T'.code.toByte() &&
-                            initialBytes[2] == 'T'.code.toByte() &&
-                            initialBytes[3] == 'P'.code.toByte()
-                        ) {
-                            isHttp = true
-                            val pushback = java.io.PushbackInputStream(inp, 16)
-                            pushback.unread(initialBytes, 0, bytesRead)
-                            val responseText = pushback.bufferedReader().use { it.readText() }
-                            
-                            val jsonIndex = responseText.indexOf("{")
-                            if (jsonIndex != -1) {
-                                val jsonStr = responseText.substring(jsonIndex)
-                                val json = JSONObject(jsonStr)
-                                codec = json.optString("codec", "opus")
-                            }
-                        } else if (initialBytes[0] == 'S'.code.toByte() &&
-                            initialBytes[1] == 'A'.code.toByte() &&
-                            initialBytes[2] == 'L'.code.toByte() &&
-                            initialBytes[3] == '1'.code.toByte()
-                        ) {
-                            isHttp = false
-                            while (bytesRead < 16) {
-                                val r = inp.read(initialBytes, bytesRead, 16 - bytesRead)
-                                if (r == -1) break
-                                bytesRead += r
-                            }
-                            if (bytesRead == 16) {
-                                val codecByte = initialBytes[6].toInt() and 0xFF
-                                codec = if (codecByte == 2) "opus" else "pcm"
-                            }
-                        }
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error during handshake probe, defaulting to HTTP mode with Opus", e)
-                    isHttp = true
-                    codec = "opus"
-                } finally {
-                    try { probeSocket.close() } catch (e: Exception) {}
-                }
+                    _receiverState.value = State.Connecting
+                    updateNotification("Connecting to $ip...")
 
-                _receiverState.value = State.Connected(ip, codec)
-                updateNotification("Connected to $ip ($codec)")
+                    // Step 1: Detect server type and fetch metadata
+                    var codec = "opus"
+                    var isHttp = false
 
-                // Step 2: Initialize AudioTrack
-                val sampleRate = 48000
-                val channelConfig = AudioFormat.CHANNEL_OUT_STEREO
-                val audioFormat = AudioFormat.ENCODING_PCM_16BIT
-                val minBufferSize = AudioTrack.getMinBufferSize(sampleRate, channelConfig, audioFormat)
-                val bufferSize = (minBufferSize * 2).coerceAtLeast(16384)
-
-                audioTrack = AudioTrack.Builder()
-                    .setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_MEDIA)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                            .build()
-                    )
-                    .setAudioFormat(
-                        AudioFormat.Builder()
-                            .setEncoding(audioFormat)
-                            .setSampleRate(sampleRate)
-                            .setChannelMask(channelConfig)
-                            .build()
-                    )
-                    .setBufferSizeInBytes(bufferSize)
-                    .setTransferMode(AudioTrack.MODE_STREAM)
-                    .build()
-
-                audioTrack?.play()
-
-                // Step 3: Initialize MediaCodec for Opus if needed
-                if (codec == "opus") {
-                    val mediaFormat = MediaFormat.createAudioFormat("audio/opus", sampleRate, 2)
-                    val csd0 = ByteBuffer.wrap(byteArrayOf(
-                        0x4f, 0x70, 0x75, 0x73, 0x48, 0x65, 0x61, 0x64,
-                        1, 2, 0, 0, 0x80.toByte(), 0xbb.toByte(), 0, 0,
-                        0, 0, 0
-                    ))
-                    mediaFormat.setByteBuffer("csd-0", csd0)
-
-                    mediaCodec = MediaCodec.createDecoderByType("audio/opus")
-                    mediaCodec?.configure(mediaFormat, null, null, 0)
-                    mediaCodec?.start()
-                }
-
-                // Step 4: Stream read loop
-                if (isHttp) {
-                    val streamUrl = URL("http://$ip:8080/stream")
-                    connection = streamUrl.openConnection() as HttpURLConnection
-                    connection.connectTimeout = 5000
-                    connection.readTimeout = 0
-                    connection.requestMethod = "GET"
-                    connection.setRequestProperty("Connection", "keep-alive")
-
-                    if (connection.responseCode != 200) {
-                        throw Exception("Server returned code ${connection.responseCode}")
-                    }
-
-                    inputStream = BufferedInputStream(connection.inputStream)
-                } else {
-                    val socket = java.net.Socket()
-                    socket.connect(java.net.InetSocketAddress(ip, 8080), 5000)
-                    socket.tcpNoDelay = true
-                    socket.receiveBufferSize = 65536
-                    rawSocket = socket
-                    
-                    val bufferedIn = BufferedInputStream(socket.getInputStream())
-                    inputStream = bufferedIn
-
-                    // Read 16-byte SAL1 header first to skip it (we already parsed the probe)
-                    val headerBytes = ByteArray(16)
-                    var headerRead = 0
-                    while (headerRead < 16) {
-                        val r = bufferedIn.read(headerBytes, headerRead, 16 - headerRead)
-                        if (r == -1) throw Exception("Stream closed unexpectedly while reading SAL1 header")
-                        headerRead += r
-                    }
-                    if (headerBytes[0] != 'S'.code.toByte() ||
-                        headerBytes[1] != 'A'.code.toByte() ||
-                        headerBytes[2] != 'L'.code.toByte() ||
-                        headerBytes[3] != '1'.code.toByte()
-                    ) {
-                        throw Exception("Invalid SAL1 Magic Header from server")
-                    }
-                }
-
-                val currentInputStream = inputStream ?: throw Exception("Input stream not initialized")
-
-                if (codec == "opus") {
-                    val lengthBuffer = ByteArray(2)
-                    while (isActive) {
+                    val probeSocket = java.net.Socket()
+                    try {
+                        probeSocket.connect(java.net.InetSocketAddress(ip, 8080), 3000)
+                        probeSocket.tcpNoDelay = true
+                        
+                        val out = probeSocket.getOutputStream()
+                        out.write("GET /info HTTP/1.1\r\n\r\n".toByteArray(Charsets.UTF_8))
+                        out.flush()
+                        
+                        val inp = probeSocket.getInputStream()
+                        val initialBytes = ByteArray(16)
                         var bytesRead = 0
-                        while (bytesRead < 2) {
-                            val r = currentInputStream.read(lengthBuffer, bytesRead, 2 - bytesRead)
-                            if (r == -1) throw Exception("Stream closed unexpectedly")
+                        probeSocket.soTimeout = 3000
+                        while (bytesRead < 4) {
+                            val r = inp.read(initialBytes, bytesRead, 4 - bytesRead)
+                            if (r == -1) break
                             bytesRead += r
                         }
-                        val len = ((lengthBuffer[0].toInt() and 0xFF) shl 8) or (lengthBuffer[1].toInt() and 0xFF)
-                        if (len <= 0 || len > 65536) continue
+                        
+                        if (bytesRead >= 4) {
+                            if (initialBytes[0] == 'H'.code.toByte() &&
+                                initialBytes[1] == 'T'.code.toByte() &&
+                                initialBytes[2] == 'T'.code.toByte() &&
+                                initialBytes[3] == 'P'.code.toByte()
+                            ) {
+                                isHttp = true
+                                val pushback = java.io.PushbackInputStream(inp, 16)
+                                pushback.unread(initialBytes, 0, bytesRead)
+                                val responseText = pushback.bufferedReader().use { it.readText() }
+                                
+                                val jsonIndex = responseText.indexOf("{")
+                                if (jsonIndex != -1) {
+                                    val jsonStr = responseText.substring(jsonIndex)
+                                    val json = JSONObject(jsonStr)
+                                    codec = json.optString("codec", "opus")
+                                }
+                            } else if (initialBytes[0] == 'S'.code.toByte() &&
+                                initialBytes[1] == 'A'.code.toByte() &&
+                                initialBytes[2] == 'L'.code.toByte() &&
+                                initialBytes[3] == '1'.code.toByte()
+                            ) {
+                                isHttp = false
+                                while (bytesRead < 16) {
+                                    val r = inp.read(initialBytes, bytesRead, 16 - bytesRead)
+                                    if (r == -1) break
+                                    bytesRead += r
+                                }
+                                if (bytesRead == 16) {
+                                    val codecByte = initialBytes[6].toInt() and 0xFF
+                                    codec = if (codecByte == 2) "opus" else "pcm"
+                                }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Handshake probe failed, will retry", e)
+                        throw e
+                    } finally {
+                        try { probeSocket.close() } catch (e: Exception) {}
+                    }
 
-                        val payload = ByteArray(len)
-                        var payloadBytesRead = 0
-                        while (payloadBytesRead < len) {
-                            val r = currentInputStream.read(payload, payloadBytesRead, len - payloadBytesRead)
+                    _receiverState.value = State.Connected(ip, codec)
+                    updateNotification("Connected to $ip ($codec)")
+
+                    // Step 2: Initialize AudioTrack
+                    val sampleRate = 48000
+                    val channelConfig = AudioFormat.CHANNEL_OUT_STEREO
+                    val audioFormat = AudioFormat.ENCODING_PCM_16BIT
+                    val minBufferSize = AudioTrack.getMinBufferSize(sampleRate, channelConfig, audioFormat)
+                    val bufferSize = (minBufferSize * 2).coerceAtLeast(16384)
+
+                    audioTrack = AudioTrack.Builder()
+                        .setAudioAttributes(
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_MEDIA)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                                .build()
+                        )
+                        .setAudioFormat(
+                            AudioFormat.Builder()
+                                .setEncoding(audioFormat)
+                                .setSampleRate(sampleRate)
+                                .setChannelMask(channelConfig)
+                                .build()
+                        )
+                        .setBufferSizeInBytes(bufferSize)
+                        .setTransferMode(AudioTrack.MODE_STREAM)
+                        .build()
+
+                    audioTrack?.play()
+
+                    // Step 3: Initialize MediaCodec for Opus if needed
+                    if (codec == "opus") {
+                        val mediaFormat = MediaFormat.createAudioFormat("audio/opus", sampleRate, 2)
+                        val csd0 = ByteBuffer.wrap(byteArrayOf(
+                            0x4f, 0x70, 0x75, 0x73, 0x48, 0x65, 0x61, 0x64,
+                            1, 2, 0, 0, 0x80.toByte(), 0xbb.toByte(), 0, 0,
+                            0, 0, 0
+                        ))
+                        mediaFormat.setByteBuffer("csd-0", csd0)
+
+                        mediaCodec = MediaCodec.createDecoderByType("audio/opus")
+                        mediaCodec?.configure(mediaFormat, null, null, 0)
+                        mediaCodec?.start()
+                    }
+
+                    // Step 4: Stream read loop
+                    if (isHttp) {
+                        val streamUrl = URL("http://$ip:8080/stream")
+                        connection = streamUrl.openConnection() as HttpURLConnection
+                        connection.connectTimeout = 5000
+                        connection.readTimeout = 0
+                        connection.requestMethod = "GET"
+                        connection.setRequestProperty("Connection", "keep-alive")
+
+                        if (connection.responseCode != 200) {
+                            throw Exception("Server returned code ${connection.responseCode}")
+                        }
+
+                        inputStream = BufferedInputStream(connection.inputStream)
+                    } else {
+                        val socket = java.net.Socket()
+                        socket.connect(java.net.InetSocketAddress(ip, 8080), 5000)
+                        socket.tcpNoDelay = true
+                        socket.receiveBufferSize = 65536
+                        rawSocket = socket
+                        
+                        val bufferedIn = BufferedInputStream(socket.getInputStream())
+                        inputStream = bufferedIn
+
+                        // Read 16-byte SAL1 header first to skip it (we already parsed the probe)
+                        val headerBytes = ByteArray(16)
+                        var headerRead = 0
+                        while (headerRead < 16) {
+                            val r = bufferedIn.read(headerBytes, headerRead, 16 - headerRead)
+                            if (r == -1) throw Exception("Stream closed unexpectedly while reading SAL1 header")
+                            headerRead += r
+                        }
+                        if (headerBytes[0] != 'S'.code.toByte() ||
+                            headerBytes[1] != 'A'.code.toByte() ||
+                            headerBytes[2] != 'L'.code.toByte() ||
+                            headerBytes[3] != '1'.code.toByte()
+                        ) {
+                            throw Exception("Invalid SAL1 Magic Header from server")
+                        }
+                    }
+
+                    val currentInputStream = inputStream ?: throw Exception("Input stream not initialized")
+
+                    if (codec == "opus") {
+                        val lengthBuffer = ByteArray(2)
+                        while (isActive) {
+                            var bytesRead = 0
+                            while (bytesRead < 2) {
+                                val r = currentInputStream.read(lengthBuffer, bytesRead, 2 - bytesRead)
+                                if (r == -1) throw Exception("Stream closed unexpectedly")
+                                bytesRead += r
+                            }
+                            val len = ((lengthBuffer[0].toInt() and 0xFF) shl 8) or (lengthBuffer[1].toInt() and 0xFF)
+                            if (len <= 0 || len > 65536) continue
+
+                            val payload = ByteArray(len)
+                            var payloadBytesRead = 0
+                            while (payloadBytesRead < len) {
+                                val r = currentInputStream.read(payload, payloadBytesRead, len - payloadBytesRead)
+                                if (r == -1) throw Exception("Stream closed unexpectedly")
+                                payloadBytesRead += r
+                            }
+
+                            decodeAndPlayOpus(payload)
+                        }
+                    } else {
+                        val pcmBuffer = ByteArray(4096)
+                        while (isActive) {
+                            val r = currentInputStream.read(pcmBuffer)
                             if (r == -1) throw Exception("Stream closed unexpectedly")
-                            payloadBytesRead += r
-                        }
-
-                        decodeAndPlayOpus(payload)
-                    }
-                } else {
-                    val pcmBuffer = ByteArray(4096)
-                    while (isActive) {
-                        val r = currentInputStream.read(pcmBuffer)
-                        if (r == -1) throw Exception("Stream closed unexpectedly")
-                        if (r > 0) {
-                            audioTrack?.write(pcmBuffer, 0, r)
+                            if (r > 0) {
+                                audioTrack?.write(pcmBuffer, 0, r)
+                            }
                         }
                     }
-                }
 
-            } catch (e: Exception) {
-                if (isActive) {
-                    Log.e(TAG, "Receiver thread encountered an error", e)
-                    _receiverState.value = State.Error(e.localizedMessage ?: "Connection lost")
-                    updateNotification("Error: ${e.localizedMessage ?: "Connection lost"}")
+                } catch (e: Exception) {
+                    if (isActive) {
+                        Log.e(TAG, "Receiver thread encountered an error, retrying in 2s...", e)
+                        _receiverState.value = State.Connecting
+                        updateNotification("Connection lost. Reconnecting to $ip...")
+                        delay(2000)
+                    }
+                } finally {
+                    try { inputStream?.close() } catch (ex: Exception) {}
+                    try { connection?.disconnect() } catch (ex: Exception) {}
+                    try { rawSocket?.close() } catch (ex: Exception) {}
+                    cleanupAudio()
                 }
-            } finally {
-                try { inputStream?.close() } catch (e: Exception) {}
-                try { connection?.disconnect() } catch (e: Exception) {}
-                try { rawSocket?.close() } catch (e: Exception) {}
-                cleanupAudio()
             }
         }
     }

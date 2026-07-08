@@ -351,8 +351,7 @@ class AudioStreamingService : Service() {
                                 Content-Type: application/octet-stream
                                 Connection: keep-alive
                                 Access-Control-Allow-Origin: *
-                                
-                            """.trimIndent() + "\r\n"
+                            """.trimIndent().replace("\r\n", "\n").replace("\n", "\r\n") + "\r\n\r\n"
                             out.write(headers.toByteArray(Charsets.UTF_8))
                             out.flush()
 
@@ -363,31 +362,39 @@ class AudioStreamingService : Service() {
                         }
                         path == "/info" -> {
                             val clientsCount = clientMutex.withLock { activeClients.size }
-                            val codec = if (getSelectedAudioMode() == "quality") "opus" else "pcm"
-                            val json = """{"status":"streaming","connectedClients":$clientsCount,"sampleRate":48000,"channels":2,"codec":"$codec"}"""
-                            val response = """
+                            val mode = getSelectedAudioMode()
+                            val codec = if (mode == "quality") "opus" else "pcm"
+                            val bitrate = if (mode == "quality") 128000 else 1536000
+                            val chunkSize = when (mode) {
+                                "balanced" -> 2048
+                                "ultrafast" -> 1024
+                                else -> 4096
+                            }
+                            val json = """{"status":"streaming","connectedClients":$clientsCount,"sampleRate":48000,"channels":2,"codec":"$codec","bitrate":$bitrate,"chunkSize":$chunkSize}"""
+                            val headers = """
                                 HTTP/1.1 200 OK
                                 Content-Type: application/json
-                                Content-Length: ${json.length}
+                                Content-Length: ${json.toByteArray(Charsets.UTF_8).size}
                                 Access-Control-Allow-Origin: *
                                 Connection: close
-                                
-                            """.trimIndent() + "\r\n" + json
-                            out.write(response.toByteArray(Charsets.UTF_8))
+                            """.trimIndent().replace("\r\n", "\n").replace("\n", "\r\n") + "\r\n\r\n"
+                            out.write(headers.toByteArray(Charsets.UTF_8))
+                            out.write(json.toByteArray(Charsets.UTF_8))
                             out.flush()
                             client.close()
                         }
                         path == "/" || path.startsWith("/?") -> {
                             val html = getReceiverHtml()
-                            val response = """
+                            val htmlBytes = html.toByteArray(Charsets.UTF_8)
+                            val headers = """
                                 HTTP/1.1 200 OK
                                 Content-Type: text/html; charset=utf-8
-                                Content-Length: ${html.toByteArray(Charsets.UTF_8).size}
+                                Content-Length: ${htmlBytes.size}
                                 Access-Control-Allow-Origin: *
                                 Connection: close
-                                
-                            """.trimIndent() + "\r\n" + html
-                            out.write(response.toByteArray(Charsets.UTF_8))
+                            """.trimIndent().replace("\r\n", "\n").replace("\n", "\r\n") + "\r\n\r\n"
+                            out.write(headers.toByteArray(Charsets.UTF_8))
+                            out.write(htmlBytes)
                             out.flush()
                             client.close()
                         }

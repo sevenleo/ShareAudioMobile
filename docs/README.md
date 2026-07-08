@@ -142,5 +142,9 @@ O `AudioReceiverService` é executado como um **Foreground Service** utilizando 
 
 ## 🔒 Tratamento de Falhas e Resiliência
 
+* **Loop de Reconexão Contínua (Receptor Nativo):** O `AudioReceiverService` executa todo o seu ciclo de vida em uma corrotina resiliente. Caso ocorra qualquer falha de rede (`IOException`, timeout, ou encerramento do servidor), o cliente transiciona de forma limpa para o estado de **Reconectando** (`State.Connecting`), atualiza a notificação de serviço e tenta se reconectar a cada 2 segundos. O serviço em segundo plano permanece ativo no Android sem interromper o fluxo do aplicativo.
+* **Ciclo de Vida Independente (Server-Client Independence):**
+  * O encerramento voluntário ou inesperado do servidor transmissor **não finaliza** o receptor nativo; o receptor aguarda pacientemente até que o servidor volte a ficar ativo.
+  * O fechamento ou reinicialização do cliente **não interfere** na transmissão ou no funcionamento contínuo do servidor transmissor.
 * **Gestão de Sockets Desconectados:** Se um cliente cair inesperadamente (devido a perda de sinal de Wi-Fi, fechamento do navegador, etc.), o loop de escrita do servidor captura a exceção de entrada/saída (`IOException`), fecha o soquete residual de forma limpa e remove o cliente da lista ativa sem interromper a transmissão para os demais dispositivos conectados.
 * **Tratamento de Mudanças de Rede:** O servidor utiliza mecanismos de captura e tratamento estruturados para reiniciar o pipeline de áudio automaticamente caso o hardware do dispositivo sofra uma interrupção rápida ou o IP local seja alterado pela rede Wi-Fi.
