@@ -50,6 +50,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.example.ui.theme.MyApplicationTheme
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
@@ -100,48 +104,164 @@ class MainActivity : ComponentActivity() {
             val systemTheme = isSystemInDarkTheme()
             val isDarkTheme = remember(darkThemeState) { darkThemeState }
 
+            val configuration = LocalConfiguration.current
+            val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
             MyApplicationTheme(darkTheme = isDarkTheme) {
                 var currentTab by remember { mutableStateOf("transmitter") }
 
-                Scaffold(
-                    modifier = Modifier.fillMaxSize(),
-                    topBar = {
-                        Header(
-                            isDark = isDarkTheme,
-                            onThemeToggle = { darkThemeState = !darkThemeState }
-                        )
-                    },
-                    bottomBar = {
-                        BottomNavBar(
-                            currentTab = currentTab,
-                            onTabSelected = { currentTab = it }
-                        )
-                    }
-                ) { innerPadding ->
-                    Box(
+                if (isLandscape) {
+                    Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(innerPadding)
+                            .background(MaterialTheme.colorScheme.background)
                     ) {
-                        AnimatedContent(
-                            targetState = currentTab,
-                            transitionSpec = {
-                                fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(220))
-                            },
-                            label = "TabTransition"
-                        ) { tab ->
-                            when (tab) {
-                                "transmitter" -> {
-                                    TransmitterScreen(
-                                        onStartStreaming = { checkPermissionsAndStart() },
-                                        onStopStreaming = { stopStreamingService() }
+                        NavigationRail(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            header = {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.padding(vertical = 16.dp)
+                                ) {
+                                    LogoIcon(
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(36.dp)
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = "SAL",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                 }
-                                "receiver" -> {
-                                    ReceiverScreen()
+                            }
+                        ) {
+                            Spacer(modifier = Modifier.weight(1f))
+                            NavigationRailItem(
+                                selected = currentTab == "transmitter",
+                                onClick = { currentTab = "transmitter" },
+                                label = { Text("Transmitter") },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (currentTab == "transmitter") Icons.Default.Sensors else Icons.Outlined.Sensors,
+                                        contentDescription = "Transmitter icon"
+                                    )
+                                },
+                                modifier = Modifier.tvFocusable(shape = RoundedCornerShape(16.dp), borderWidth = 2.dp)
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            NavigationRailItem(
+                                selected = currentTab == "receiver",
+                                onClick = { currentTab = "receiver" },
+                                label = { Text("Receiver") },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (currentTab == "receiver") Icons.Default.Hearing else Icons.Outlined.Hearing,
+                                        contentDescription = "Receiver icon"
+                                    )
+                                },
+                                modifier = Modifier.tvFocusable(shape = RoundedCornerShape(16.dp), borderWidth = 2.dp)
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            NavigationRailItem(
+                                selected = currentTab == "settings",
+                                onClick = { currentTab = "settings" },
+                                label = { Text("Settings") },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (currentTab == "settings") Icons.Default.Settings else Icons.Outlined.Settings,
+                                        contentDescription = "Settings icon"
+                                    )
+                                },
+                                modifier = Modifier.tvFocusable(shape = RoundedCornerShape(16.dp), borderWidth = 2.dp)
+                            )
+                            Spacer(modifier = Modifier.weight(1f))
+
+                            IconButton(
+                                onClick = { darkThemeState = !darkThemeState },
+                                modifier = Modifier
+                                    .padding(bottom = 16.dp)
+                                    .tvFocusable(shape = CircleShape, borderWidth = 2.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
+                                    contentDescription = "Toggle theme",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .weight(1f)
+                                .windowInsetsPadding(WindowInsets.safeContent)
+                        ) {
+                            AnimatedContent(
+                                targetState = currentTab,
+                                transitionSpec = {
+                                    fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(220))
+                                },
+                                label = "TabTransition"
+                            ) { tab ->
+                                when (tab) {
+                                    "transmitter" -> {
+                                        TransmitterScreen(
+                                            onStartStreaming = { checkPermissionsAndStart() },
+                                            onStopStreaming = { stopStreamingService() }
+                                        )
+                                    }
+                                    "receiver" -> {
+                                        ReceiverScreen()
+                                    }
+                                    "settings" -> {
+                                        SettingsScreen()
+                                    }
                                 }
-                                "settings" -> {
-                                    SettingsScreen()
+                            }
+                        }
+                    }
+                } else {
+                    Scaffold(
+                        modifier = Modifier.fillMaxSize(),
+                        topBar = {
+                            Header(
+                                isDark = isDarkTheme,
+                                onThemeToggle = { darkThemeState = !darkThemeState }
+                            )
+                        },
+                        bottomBar = {
+                            BottomNavBar(
+                                currentTab = currentTab,
+                                onTabSelected = { currentTab = it }
+                            )
+                        }
+                    ) { innerPadding ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding)
+                        ) {
+                            AnimatedContent(
+                                targetState = currentTab,
+                                transitionSpec = {
+                                    fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(220))
+                                },
+                                label = "TabTransition"
+                            ) { tab ->
+                                when (tab) {
+                                    "transmitter" -> {
+                                        TransmitterScreen(
+                                            onStartStreaming = { checkPermissionsAndStart() },
+                                            onStopStreaming = { stopStreamingService() }
+                                        )
+                                    }
+                                    "receiver" -> {
+                                        ReceiverScreen()
+                                    }
+                                    "settings" -> {
+                                        SettingsScreen()
+                                    }
                                 }
                             }
                         }
@@ -299,189 +419,339 @@ fun TransmitterScreen(
     val context = LocalContext.current
     var isQrZoomed by remember { mutableStateOf(false) }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // Status Card
-        item {
-            StatusCard(serviceState, connectedClients)
-        }
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-        // Action Streaming Button
-        item {
-            val isDark = isSystemInDarkTheme()
-            val isRunning = serviceState is AudioStreamingService.Companion.State.Streaming
-            val isStarting = serviceState is AudioStreamingService.Companion.State.Starting
-
-            val buttonBrush = if (isRunning) {
-                if (isDark) {
-                    // Monochrome neutral Stop button for dark theme
-                    Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFF27272A),
-                            Color(0xFF18181B)
-                        )
-                    )
-                } else {
-                    Brush.linearGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.error,
-                            MaterialTheme.colorScheme.errorContainer
-                        )
-                    )
-                }
-            } else {
-                if (isDark) {
-                    // Start Streaming button in beautiful electric light blue for dark theme
-                    Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFF52B3FF), // Gorgeous Vivid Light Blue
-                            Color(0xFF007BFF)  // Premium Depth Blue
-                        )
-                    )
-                } else {
-                    Brush.linearGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primary,
-                            MaterialTheme.colorScheme.tertiary
-                        )
-                    )
-                }
-            }
-
-            Button(
-                onClick = {
-                    if (isRunning) {
-                        onStopStreaming()
-                    } else if (!isStarting) {
-                        onStartStreaming()
-                    }
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
-                contentPadding = PaddingValues(),
-                shape = RoundedCornerShape(9999.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp)
-                    .clip(RoundedCornerShape(9999.dp))
-                    .border(
-                        width = 1.dp,
-                        color = if (isDark) {
-                            Color.Transparent
-                        } else if (isRunning) {
-                            MaterialTheme.colorScheme.error.copy(alpha = 0.3f)
-                        } else {
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
-                        },
-                        shape = RoundedCornerShape(9999.dp)
-                    )
-                    .testTag("stream_toggle_button")
-                    .tvFocusable(shape = RoundedCornerShape(9999.dp), borderWidth = 3.dp, borderColor = Color(0xFF52B3FF))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(buttonBrush)
-                        .padding(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val iconColor = if (isDark) {
-                        if (isRunning) Color(0xFFE4E4E7) else Color(0xFF000000)
-                    } else {
-                        if (isRunning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimary
-                    }
-                    LogoIcon(
-                        color = iconColor,
-                        modifier = Modifier.size(32.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = if (isRunning) "Stop Streaming" else if (isStarting) "Starting..." else "Start Streaming",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = if (isDark) {
-                                if (isRunning) Color(0xFFE4E4E7) else Color(0xFF000000)
-                            } else {
-                                if (isRunning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimary
-                            }
-                        )
-                    )
-                }
-            }
-        }
-
-        // Network Cards Block
-        if (serviceState is AudioStreamingService.Companion.State.Streaming) {
-            val state = serviceState as AudioStreamingService.Companion.State.Streaming
-
-            item {
-                InfoTile(
-                    title = "IP ADDRESS",
-                    value = state.ipAddress,
-                    icon = Icons.Default.Router,
-                    onCopy = {
-                        copyToClipboard(context, "IP Address", state.ipAddress)
-                    }
-                )
-            }
-
-            item {
-                InfoTile(
-                    title = "STREAM URL",
-                    value = state.url,
-                    icon = Icons.Default.Link,
-                    onCopy = {
-                        copyToClipboard(context, "Stream URL", state.url)
-                    },
-                    onShare = {
-                        shareText(context, "Connect to Android Audio Stream", state.url)
-                    }
-                )
-            }
-
-            // QR Code Section
-            item {
-                QrCodeCard(
-                    url = state.url,
-                    onZoomClick = { isQrZoomed = true }
-                )
-            }
-        }
-
-        // Footer Section
-        item {
-            Spacer(modifier = Modifier.height(24.dp))
+    if (isLandscape) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            // Left column (Status + Start Button)
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.padding(bottom = 32.dp)
+                modifier = Modifier
+                    .weight(1.1f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    text = "© 2024 ShareAudioLite • Open Source",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                StatusCard(serviceState, connectedClients)
+
+                val isDark = isSystemInDarkTheme()
+                val isRunning = serviceState is AudioStreamingService.Companion.State.Streaming
+                val isStarting = serviceState is AudioStreamingService.Companion.State.Starting
+
+                val buttonBrush = if (isRunning) {
+                    if (isDark) {
+                        Brush.linearGradient(colors = listOf(Color(0xFF27272A), Color(0xFF18181B)))
+                    } else {
+                        Brush.linearGradient(colors = listOf(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.errorContainer))
+                    }
+                } else {
+                    if (isDark) {
+                        Brush.linearGradient(colors = listOf(Color(0xFF52B3FF), Color(0xFF007BFF)))
+                    } else {
+                        Brush.linearGradient(colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary))
+                    }
+                }
+
+                Button(
+                    onClick = {
+                        if (isRunning) {
+                            onStopStreaming()
+                        } else if (!isStarting) {
+                            onStartStreaming()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                    contentPadding = PaddingValues(),
+                    shape = RoundedCornerShape(9999.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(64.dp)
+                        .clip(RoundedCornerShape(9999.dp))
+                        .border(
+                            width = 1.dp,
+                            color = if (isDark) Color.Transparent else if (isRunning) MaterialTheme.colorScheme.error.copy(alpha = 0.3f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
+                            shape = RoundedCornerShape(9999.dp)
+                        )
+                        .testTag("stream_toggle_button")
+                        .tvFocusable(shape = RoundedCornerShape(9999.dp), borderWidth = 3.dp, borderColor = Color(0xFF52B3FF))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(buttonBrush)
+                            .padding(horizontal = 24.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val iconColor = if (isDark) {
+                            if (isRunning) Color(0xFFE4E4E7) else Color(0xFF000000)
+                        } else {
+                            if (isRunning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimary
+                        }
+                        LogoIcon(color = iconColor, modifier = Modifier.size(32.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = if (isRunning) "Stop Streaming" else if (isStarting) "Starting..." else "Start Streaming",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = iconColor
+                            )
+                        )
+                    }
+                }
+            }
+
+            // Right column (Info + QR Code)
+            Column(
+                modifier = Modifier
+                    .weight(0.9f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (serviceState is AudioStreamingService.Companion.State.Streaming) {
+                    val state = serviceState as AudioStreamingService.Companion.State.Streaming
+                    InfoTile(
+                        title = "IP ADDRESS",
+                        value = state.ipAddress,
+                        icon = Icons.Default.Router,
+                        onCopy = { copyToClipboard(context, "IP Address", state.ipAddress) }
+                    )
+                    InfoTile(
+                        title = "STREAM URL",
+                        value = state.url,
+                        icon = Icons.Default.Link,
+                        onCopy = { copyToClipboard(context, "Stream URL", state.url) },
+                        onShare = { shareText(context, "Connect to Android Audio Stream", state.url) }
+                    )
+                    QrCodeCard(
+                        url = state.url,
+                        onZoomClick = { isQrZoomed = true }
+                    )
+                } else {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(24.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = "Ready icon",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(48.dp)
+                            )
+                            Text(
+                                text = "Transmitter Ready",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Configure parameters in Settings and click Start Streaming to begin broadcasting your device audio to the local network.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Status Card
+            item {
+                StatusCard(serviceState, connectedClients)
+            }
+
+            // Action Streaming Button
+            item {
+                val isDark = isSystemInDarkTheme()
+                val isRunning = serviceState is AudioStreamingService.Companion.State.Streaming
+                val isStarting = serviceState is AudioStreamingService.Companion.State.Starting
+
+                val buttonBrush = if (isRunning) {
+                    if (isDark) {
+                        // Monochrome neutral Stop button for dark theme
+                        Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xFF27272A),
+                                Color(0xFF18181B)
+                            )
+                        )
+                    } else {
+                        Brush.linearGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.error,
+                                MaterialTheme.colorScheme.errorContainer
+                            )
+                        )
+                    }
+                } else {
+                    if (isDark) {
+                        // Start Streaming button in beautiful electric light blue for dark theme
+                        Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xFF52B3FF), // Gorgeous Vivid Light Blue
+                                Color(0xFF007BFF)  // Premium Depth Blue
+                            )
+                        )
+                    } else {
+                        Brush.linearGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.primary,
+                                MaterialTheme.colorScheme.tertiary
+                            )
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = {
+                        if (isRunning) {
+                            onStopStreaming()
+                        } else if (!isStarting) {
+                            onStartStreaming()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                    contentPadding = PaddingValues(),
+                    shape = RoundedCornerShape(9999.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(64.dp)
+                        .clip(RoundedCornerShape(9999.dp))
+                        .border(
+                            width = 1.dp,
+                            color = if (isDark) {
+                                Color.Transparent
+                            } else if (isRunning) {
+                                MaterialTheme.colorScheme.error.copy(alpha = 0.3f)
+                            } else {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                            },
+                            shape = RoundedCornerShape(9999.dp)
+                        )
+                        .testTag("stream_toggle_button")
+                        .tvFocusable(shape = RoundedCornerShape(9999.dp), borderWidth = 3.dp, borderColor = Color(0xFF52B3FF))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(buttonBrush)
+                            .padding(horizontal = 24.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val iconColor = if (isDark) {
+                            if (isRunning) Color(0xFFE4E4E7) else Color(0xFF000000)
+                        } else {
+                            if (isRunning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimary
+                        }
+                        LogoIcon(
+                            color = iconColor,
+                            modifier = Modifier.size(32.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = if (isRunning) "Stop Streaming" else if (isStarting) "Starting..." else "Start Streaming",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = if (isDark) {
+                                    if (isRunning) Color(0xFFE4E4E7) else Color(0xFF000000)
+                                } else {
+                                    if (isRunning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimary
+                                }
+                            )
+                        )
+                    }
+                }
+            }
+
+            // Network Cards Block
+            if (serviceState is AudioStreamingService.Companion.State.Streaming) {
+                val state = serviceState as AudioStreamingService.Companion.State.Streaming
+
+                item {
+                    InfoTile(
+                        title = "IP ADDRESS",
+                        value = state.ipAddress,
+                        icon = Icons.Default.Router,
+                        onCopy = {
+                            copyToClipboard(context, "IP Address", state.ipAddress)
+                        }
+                    )
+                }
+
+                item {
+                    InfoTile(
+                        title = "STREAM URL",
+                        value = state.url,
+                        icon = Icons.Default.Link,
+                        onCopy = {
+                            copyToClipboard(context, "Stream URL", state.url)
+                        },
+                        onShare = {
+                            shareText(context, "Connect to Android Audio Stream", state.url)
+                        }
+                    )
+                }
+
+                // QR Code Section
+                item {
+                    QrCodeCard(
+                        url = state.url,
+                        onZoomClick = { isQrZoomed = true }
+                    )
+                }
+            }
+
+            // Footer Section
+            item {
+                Spacer(modifier = Modifier.height(24.dp))
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(bottom = 32.dp)
                 ) {
                     Text(
-                        text = "Privacy",
+                        text = "© 2024 ShareAudioLite • Open Source",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clickable { }
+                        color = MaterialTheme.colorScheme.outline
                     )
-                    Text(
-                        text = "Help",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clickable { }
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Text(
+                            text = "Privacy",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clickable { }
+                        )
+                        Text(
+                            text = "Help",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clickable { }
+                        )
+                    }
                 }
             }
         }
@@ -907,154 +1177,306 @@ fun SettingsScreen() {
             icon = Icons.Default.Speed
         )
     )
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        item {
-            Text(
-                text = "Latency & Quality Mode",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
-        }
+    if (isLandscape) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1.1f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = "Latency & Quality Mode",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
 
-        options.forEach { option ->
-            item {
-                val isSelected = selectedMode == option.id
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (isSelected) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surface
-                    },
-                    border = androidx.compose.foundation.BorderStroke(
-                        width = if (isSelected) 2.dp else 1.dp,
+                options.forEach { option ->
+                    val isSelected = selectedMode == option.id
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
                         color = if (isSelected) {
-                            MaterialTheme.colorScheme.primary
+                            MaterialTheme.colorScheme.primaryContainer
                         } else {
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
-                        }
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable {
-                            selectedMode = option.id
-                            sharedPreferences.edit().putString("audio_mode", option.id).apply()
-                            sharedPreferences.edit().putBoolean("ultrafast_mode", option.id == "ultrafast").apply()
-
-                            // If service is running, restart it cleanly to apply changes
-                            val isRunning = serviceState is AudioStreamingService.Companion.State.Streaming
-                            if (isRunning) {
-                                val intent = Intent(context, AudioStreamingService::class.java).apply {
-                                    action = AudioStreamingService.ACTION_RESTART_PIPELINE
-                                }
-                                context.startService(intent)
-                            }
-                        }
-                        .testTag("audio_mode_${option.id}")
-                        .tvFocusable(shape = RoundedCornerShape(16.dp), borderWidth = 3.dp, borderColor = Color(0xFF52B3FF))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = CircleShape,
+                            MaterialTheme.colorScheme.surface
+                        },
+                        border = androidx.compose.foundation.BorderStroke(
+                            width = if (isSelected) 2.dp else 1.dp,
                             color = if (isSelected) {
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                MaterialTheme.colorScheme.primary
                             } else {
-                                MaterialTheme.colorScheme.surfaceVariant
-                            },
-                            modifier = Modifier.size(48.dp)
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
+                            }
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable {
+                                selectedMode = option.id
+                                sharedPreferences.edit().putString("audio_mode", option.id).apply()
+                                sharedPreferences.edit().putBoolean("ultrafast_mode", option.id == "ultrafast").apply()
+
+                                val isRunning = serviceState is AudioStreamingService.Companion.State.Streaming
+                                if (isRunning) {
+                                    val intent = Intent(context, AudioStreamingService::class.java).apply {
+                                        action = AudioStreamingService.ACTION_RESTART_PIPELINE
+                                    }
+                                    context.startService(intent)
+                                }
+                            }
+                            .testTag("audio_mode_${option.id}")
+                            .tvFocusable(shape = RoundedCornerShape(16.dp), borderWidth = 3.dp, borderColor = Color(0xFF52B3FF))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = option.icon,
-                                    contentDescription = option.title,
-                                    tint = if (isSelected) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                    modifier = Modifier.size(24.dp)
+                            Surface(
+                                shape = CircleShape,
+                                color = if (isSelected) {
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = option.icon,
+                                        contentDescription = option.title,
+                                        tint = if (isSelected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(16.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = option.title,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = option.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                        }
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = option.title,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = option.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            Spacer(modifier = Modifier.width(12.dp))
+                            RadioButton(
+                                selected = isSelected,
+                                onClick = null,
+                                colors = RadioButtonDefaults.colors(
+                                    selectedColor = MaterialTheme.colorScheme.primary,
+                                    unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                )
                             )
                         }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        RadioButton(
-                            selected = isSelected,
-                            onClick = null, // Handled by outer clickable modifier
-                            colors = RadioButtonDefaults.colors(
-                                selectedColor = MaterialTheme.colorScheme.primary,
-                                unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                            )
-                        )
                     }
                 }
             }
-        }
 
-        item {
-            Text(
-                text = "System Diagnostics",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
-        }
+            Column(
+                modifier = Modifier
+                    .weight(0.9f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = "System Diagnostics",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
 
-        item {
-            DiagnosticItem(
-                title = "Pipeline Protocol",
-                description = "Custom Binary Framing over TCP/HTTP chunked-alternative.",
-                icon = Icons.Default.Info
-            )
-        }
+                DiagnosticItem(
+                    title = "Pipeline Protocol",
+                    description = "Custom Binary Framing over TCP/HTTP chunked-alternative.",
+                    icon = Icons.Default.Info
+                )
 
-        item {
-            DiagnosticItem(
-                title = "Supported Audio",
-                description = "Unprotected audio (Media players, games, browser output). System DRM prevents capturing protected audio streams.",
-                icon = Icons.Default.LockOpen
-            )
-        }
+                DiagnosticItem(
+                    title = "Supported Audio",
+                    description = "Unprotected audio (Media players, games, browser output). System DRM prevents capturing protected audio streams.",
+                    icon = Icons.Default.LockOpen
+                )
 
-        item {
-            DiagnosticItem(
-                title = "Latency Guide",
-                description = "For best performance, connect to 5GHz Wi-Fi networks and disable background browser downloads.",
-                icon = Icons.Default.NetworkCheck
-            )
-        }
+                DiagnosticItem(
+                    title = "Latency Guide",
+                    description = "For best performance, connect to 5GHz Wi-Fi networks and disable background browser downloads.",
+                    icon = Icons.Default.NetworkCheck
+                )
 
-        item {
-            DiagnosticItem(
-                title = "Exclusive Audio Codec",
-                description = "Standard raw PCM (48,000 Hz, Stereo, 16-bit) optimized for maximum device compatibility and zero latency.",
-                icon = Icons.Default.MusicNote
-            )
+                DiagnosticItem(
+                    title = "Exclusive Audio Codec",
+                    description = "Standard raw PCM (48,000 Hz, Stereo, 16-bit) optimized for maximum device compatibility and zero latency.",
+                    icon = Icons.Default.MusicNote
+                )
+            }
+        }
+    } else {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                Text(
+                    text = "Latency & Quality Mode",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            }
+
+            options.forEach { option ->
+                item {
+                    val isSelected = selectedMode == option.id
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surface
+                        },
+                        border = androidx.compose.foundation.BorderStroke(
+                            width = if (isSelected) 2.dp else 1.dp,
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
+                            }
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable {
+                                selectedMode = option.id
+                                sharedPreferences.edit().putString("audio_mode", option.id).apply()
+                                sharedPreferences.edit().putBoolean("ultrafast_mode", option.id == "ultrafast").apply()
+
+                                val isRunning = serviceState is AudioStreamingService.Companion.State.Streaming
+                                if (isRunning) {
+                                    val intent = Intent(context, AudioStreamingService::class.java).apply {
+                                        action = AudioStreamingService.ACTION_RESTART_PIPELINE
+                                    }
+                                    context.startService(intent)
+                                }
+                            }
+                            .testTag("audio_mode_${option.id}")
+                            .tvFocusable(shape = RoundedCornerShape(16.dp), borderWidth = 3.dp, borderColor = Color(0xFF52B3FF))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = if (isSelected) {
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = option.icon,
+                                        contentDescription = option.title,
+                                        tint = if (isSelected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(16.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = option.title,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = option.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            RadioButton(
+                                selected = isSelected,
+                                onClick = null,
+                                colors = RadioButtonDefaults.colors(
+                                    selectedColor = MaterialTheme.colorScheme.primary,
+                                    unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Text(
+                    text = "System Diagnostics",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            }
+
+            item {
+                DiagnosticItem(
+                    title = "Pipeline Protocol",
+                    description = "Custom Binary Framing over TCP/HTTP chunked-alternative.",
+                    icon = Icons.Default.Info
+                )
+            }
+
+            item {
+                DiagnosticItem(
+                    title = "Supported Audio",
+                    description = "Unprotected audio (Media players, games, browser output). System DRM prevents capturing protected audio streams.",
+                    icon = Icons.Default.LockOpen
+                )
+            }
+
+            item {
+                DiagnosticItem(
+                    title = "Latency Guide",
+                    description = "For best performance, connect to 5GHz Wi-Fi networks and disable background browser downloads.",
+                    icon = Icons.Default.NetworkCheck
+                )
+            }
+
+            item {
+                DiagnosticItem(
+                    title = "Exclusive Audio Codec",
+                    description = "Standard raw PCM (48,000 Hz, Stereo, 16-bit) optimized for maximum device compatibility and zero latency.",
+                    icon = Icons.Default.MusicNote
+                )
+            }
         }
     }
 }
@@ -1399,162 +1821,315 @@ fun ReceiverScreen() {
         recentIps = emptyList()
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // Status Card
-        item {
-            ReceiverStatusCard(receiverState)
-        }
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-        // Action / Config Card
-        item {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
+    if (isLandscape) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            // Left Column: Status Card
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
-                        shape = RoundedCornerShape(24.dp)
-                    )
+                    .weight(1.1f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ReceiverStatusCard(receiverState)
+            }
+
+            // Right Column: Connection Setup & Recent Devices & Tips
+            Column(
+                modifier = Modifier
+                    .weight(0.9f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
+                            shape = RoundedCornerShape(24.dp)
+                        )
                 ) {
-                    Text(
-                        text = "Connection Setup",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Text(
+                            text = "Connection Setup",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
 
-                    OutlinedTextField(
-                        value = ipAddressInput,
-                        onValueChange = { ipAddressInput = it },
-                        label = { Text("Transmitter IP Address") },
-                        placeholder = { Text("e.g., 192.168.1.15") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Wifi,
-                                contentDescription = "WiFi Icon"
-                            )
-                        },
-                        trailingIcon = {
-                            if (ipAddressInput.isNotEmpty() && !isRunning) {
-                                IconButton(onClick = { ipAddressInput = "" }) {
-                                    Icon(Icons.Default.Clear, contentDescription = "Clear text")
-                                }
-                            }
-                        },
-                        enabled = !isRunning
-                    )
-
-                    val isDark = isSystemInDarkTheme()
-                    val buttonBrush = if (isRunning) {
-                        if (isDark) {
-                            Brush.linearGradient(
-                                colors = listOf(Color(0xFF27272A), Color(0xFF18181B))
-                            )
-                        } else {
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.error,
-                                    MaterialTheme.colorScheme.errorContainer
+                        OutlinedTextField(
+                            value = ipAddressInput,
+                            onValueChange = { ipAddressInput = it },
+                            label = { Text("Transmitter IP Address") },
+                            placeholder = { Text("e.g., 192.168.1.15") },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .tvFocusable(shape = RoundedCornerShape(12.dp), borderWidth = 2.dp, borderColor = Color(0xFF52B3FF)),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Wifi,
+                                    contentDescription = "WiFi Icon"
                                 )
-                            )
-                        }
-                    } else {
-                        if (isDark) {
-                            Brush.linearGradient(
-                                colors = listOf(Color(0xFF52B3FF), Color(0xFF007BFF))
-                            )
-                        } else {
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.primary,
-                                    MaterialTheme.colorScheme.tertiary
-                                )
-                            )
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp)
-                            .shadow(4.dp, RoundedCornerShape(16.dp))
-                            .background(buttonBrush, RoundedCornerShape(16.dp))
-                            .clickable {
-                                if (isRunning) {
-                                    val intent = Intent(context, AudioReceiverService::class.java).apply {
-                                        action = AudioReceiverService.ACTION_STOP
+                            },
+                            trailingIcon = {
+                                if (ipAddressInput.isNotEmpty() && !isRunning) {
+                                    IconButton(
+                                        onClick = { ipAddressInput = "" },
+                                        modifier = Modifier.tvFocusable(shape = CircleShape, borderWidth = 2.dp)
+                                    ) {
+                                        Icon(Icons.Default.Clear, contentDescription = "Clear text")
                                     }
-                                    context.startService(intent)
-                                } else {
-                                    if (ipAddressInput.isBlank()) {
-                                        Toast.makeText(context, "Please enter a valid IP address", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            enabled = !isRunning
+                        )
+
+                        val isDark = isSystemInDarkTheme()
+                        val buttonBrush = if (isRunning) {
+                            if (isDark) {
+                                Brush.linearGradient(colors = listOf(Color(0xFF27272A), Color(0xFF18181B)))
+                            } else {
+                                Brush.linearGradient(colors = listOf(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.errorContainer))
+                            }
+                        } else {
+                            if (isDark) {
+                                Brush.linearGradient(colors = listOf(Color(0xFF52B3FF), Color(0xFF007BFF)))
+                            } else {
+                                Brush.linearGradient(colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary))
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp)
+                                .shadow(4.dp, RoundedCornerShape(16.dp))
+                                .background(buttonBrush, RoundedCornerShape(16.dp))
+                                .clickable {
+                                    if (isRunning) {
+                                        val intent = Intent(context, AudioReceiverService::class.java).apply {
+                                            action = AudioReceiverService.ACTION_STOP
+                                        }
+                                        context.startService(intent)
                                     } else {
-                                        val trimmedIp = ipAddressInput.trim()
-                                        if (isLocalIpAddress(trimmedIp)) {
-                                            Toast.makeText(
-                                                context,
-                                                "Cannot connect to yourself! Please connect to another device on the network.",
-                                                Toast.LENGTH_LONG
-                                            ).show()
+                                        if (ipAddressInput.isBlank()) {
+                                            Toast.makeText(context, "Please enter a valid IP address", Toast.LENGTH_SHORT).show()
                                         } else {
-                                            saveRecentIp(trimmedIp)
-                                            val intent = Intent(context, AudioReceiverService::class.java).apply {
-                                                action = AudioReceiverService.ACTION_START
-                                                putExtra(AudioReceiverService.EXTRA_IP, trimmedIp)
-                                            }
-                                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                                context.startForegroundService(intent)
+                                            val trimmedIp = ipAddressInput.trim()
+                                            if (isLocalIpAddress(trimmedIp)) {
+                                                Toast.makeText(
+                                                    context,
+                                                    "Cannot connect to yourself! Please connect to another device on the network.",
+                                                    Toast.LENGTH_LONG
+                                                ).show()
                                             } else {
-                                                context.startService(intent)
+                                                saveRecentIp(trimmedIp)
+                                                val intent = Intent(context, AudioReceiverService::class.java).apply {
+                                                    action = AudioReceiverService.ACTION_START
+                                                    putExtra(AudioReceiverService.EXTRA_IP, trimmedIp)
+                                                }
+                                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                                    context.startForegroundService(intent)
+                                                } else {
+                                                    context.startService(intent)
+                                                }
                                             }
                                         }
                                     }
                                 }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
+                                .tvFocusable(shape = RoundedCornerShape(16.dp), borderWidth = 3.dp, borderColor = Color(0xFF52B3FF)),
+                            contentAlignment = Alignment.Center
                         ) {
-                            val buttonIconColor = if (isRunning) {
-                                if (isDark) Color(0xFFE4E4E7) else MaterialTheme.colorScheme.onErrorContainer
-                            } else {
-                                if (isDark) Color(0xFF121212) else MaterialTheme.colorScheme.onPrimary
+                            Row(
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val buttonIconColor = if (isRunning) {
+                                    if (isDark) Color(0xFFE4E4E7) else MaterialTheme.colorScheme.onErrorContainer
+                                } else {
+                                    if (isDark) Color(0xFF121212) else MaterialTheme.colorScheme.onPrimary
+                                }
+                                LogoIcon(
+                                    color = buttonIconColor,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = if (isRunning) "Disconnect" else "Connect & Listen",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = buttonIconColor
+                                )
                             }
-                            LogoIcon(
-                                color = buttonIconColor,
-                                modifier = Modifier.size(24.dp)
+                        }
+                    }
+                }
+
+                if (recentIps.isNotEmpty() && !isRunning) {
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
+                                shape = RoundedCornerShape(24.dp)
                             )
-                            Spacer(modifier = Modifier.width(12.dp))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Recent Devices",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                TextButton(
+                                    onClick = { clearRecentIps() },
+                                    modifier = Modifier.tvFocusable(shape = RoundedCornerShape(8.dp), borderWidth = 2.dp)
+                                ) {
+                                    Text("Clear", color = MaterialTheme.colorScheme.error)
+                                }
+                            }
+
+                            recentIps.forEach { ip ->
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { ipAddressInput = ip }
+                                        .tvFocusable(shape = RoundedCornerShape(12.dp), borderWidth = 3.dp, borderColor = Color(0xFF52B3FF))
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.History,
+                                                contentDescription = "History icon",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Text(
+                                                text = ip,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                        Icon(
+                                            imageVector = Icons.Default.ArrowForward,
+                                            contentDescription = "Select IP icon",
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f),
+                            shape = RoundedCornerShape(24.dp)
+                        )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = "Connectivity Tips",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Wifi,
+                                contentDescription = "Wifi Tip",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
                             Text(
-                                text = if (isRunning) "Disconnect" else "Connect & Listen",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = buttonIconColor
+                                text = "Both devices must be connected to the same local Wi-Fi network (LAN) for streaming to work.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PlayCircle,
+                                contentDescription = "Native Audio Tip",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = "Unlike listening in a web browser, this native receiver runs in the background and won't be paused or killed when the screen turns off.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
                 }
             }
         }
+    } else {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Status Card
+            item {
+                ReceiverStatusCard(receiverState)
+            }
 
-        // Recent IPs List
-        if (recentIps.isNotEmpty() && !isRunning) {
+            // Action / Config Card
             item {
                 Surface(
                     shape = RoundedCornerShape(24.dp),
@@ -1569,121 +2144,274 @@ fun ReceiverScreen() {
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Recent Devices",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            TextButton(onClick = { clearRecentIps() }) {
-                                Text("Clear", color = MaterialTheme.colorScheme.error)
+                        Text(
+                            text = "Connection Setup",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+
+                        OutlinedTextField(
+                            value = ipAddressInput,
+                            onValueChange = { ipAddressInput = it },
+                            label = { Text("Transmitter IP Address") },
+                            placeholder = { Text("e.g., 192.168.1.15") },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .tvFocusable(shape = RoundedCornerShape(12.dp), borderWidth = 2.dp, borderColor = Color(0xFF52B3FF)),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Wifi,
+                                    contentDescription = "WiFi Icon"
+                                )
+                            },
+                            trailingIcon = {
+                                if (ipAddressInput.isNotEmpty() && !isRunning) {
+                                    IconButton(
+                                        onClick = { ipAddressInput = "" },
+                                        modifier = Modifier.tvFocusable(shape = CircleShape, borderWidth = 2.dp)
+                                    ) {
+                                        Icon(Icons.Default.Clear, contentDescription = "Clear text")
+                                    }
+                                }
+                            },
+                            enabled = !isRunning
+                        )
+
+                        val isDark = isSystemInDarkTheme()
+                        val buttonBrush = if (isRunning) {
+                            if (isDark) {
+                                Brush.linearGradient(
+                                    colors = listOf(Color(0xFF27272A), Color(0xFF18181B))
+                                )
+                            } else {
+                                Brush.linearGradient(
+                                    colors = listOf(
+                                        MaterialTheme.colorScheme.error,
+                                        MaterialTheme.colorScheme.errorContainer
+                                    )
+                                )
+                            }
+                        } else {
+                            if (isDark) {
+                                Brush.linearGradient(
+                                    colors = listOf(Color(0xFF52B3FF), Color(0xFF007BFF))
+                                )
+                            } else {
+                                Brush.linearGradient(
+                                    colors = listOf(
+                                        MaterialTheme.colorScheme.primary,
+                                        MaterialTheme.colorScheme.tertiary
+                                    )
+                                )
                             }
                         }
 
-                        recentIps.forEach { ip ->
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { ipAddressInput = ip }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp)
+                                .shadow(4.dp, RoundedCornerShape(16.dp))
+                                .background(buttonBrush, RoundedCornerShape(16.dp))
+                                .clickable {
+                                    if (isRunning) {
+                                        val intent = Intent(context, AudioReceiverService::class.java).apply {
+                                            action = AudioReceiverService.ACTION_STOP
+                                        }
+                                        context.startService(intent)
+                                    } else {
+                                        if (ipAddressInput.isBlank()) {
+                                            Toast.makeText(context, "Please enter a valid IP address", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            val trimmedIp = ipAddressInput.trim()
+                                            if (isLocalIpAddress(trimmedIp)) {
+                                                Toast.makeText(
+                                                    context,
+                                                    "Cannot connect to yourself! Please connect to another device on the network.",
+                                                    Toast.LENGTH_LONG
+                                                ).show()
+                                            } else {
+                                                saveRecentIp(trimmedIp)
+                                                val intent = Intent(context, AudioReceiverService::class.java).apply {
+                                                    action = AudioReceiverService.ACTION_START
+                                                    putExtra(AudioReceiverService.EXTRA_IP, trimmedIp)
+                                                }
+                                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                                    context.startForegroundService(intent)
+                                                } else {
+                                                    context.startService(intent)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                .tvFocusable(shape = RoundedCornerShape(16.dp), borderWidth = 3.dp, borderColor = Color(0xFF52B3FF)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
+                                val buttonIconColor = if (isRunning) {
+                                    if (isDark) Color(0xFFE4E4E7) else MaterialTheme.colorScheme.onErrorContainer
+                                } else {
+                                    if (isDark) Color(0xFF121212) else MaterialTheme.colorScheme.onPrimary
+                                }
+                                LogoIcon(
+                                    color = buttonIconColor,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = if (isRunning) "Disconnect" else "Connect & Listen",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = buttonIconColor
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Recent IPs List
+            if (recentIps.isNotEmpty() && !isRunning) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
+                                shape = RoundedCornerShape(24.dp)
+                            )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Recent Devices",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                TextButton(
+                                    onClick = { clearRecentIps() },
+                                    modifier = Modifier.tvFocusable(shape = RoundedCornerShape(8.dp), borderWidth = 2.dp)
+                                ) {
+                                    Text("Clear", color = MaterialTheme.colorScheme.error)
+                                }
+                            }
+
+                            recentIps.forEach { ip ->
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                        .clickable { ipAddressInput = ip }
+                                        .tvFocusable(shape = RoundedCornerShape(12.dp), borderWidth = 3.dp, borderColor = Color(0xFF52B3FF))
                                 ) {
                                     Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.History,
+                                                contentDescription = "History icon",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Text(
+                                                text = ip,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
                                         Icon(
-                                            imageVector = Icons.Default.History,
-                                            contentDescription = "History icon",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Text(
-                                            text = ip,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            imageVector = Icons.Default.ArrowForward,
+                                            contentDescription = "Select IP icon",
+                                            tint = MaterialTheme.colorScheme.primary
                                         )
                                     }
-                                    Icon(
-                                        imageVector = Icons.Default.ArrowForward,
-                                        contentDescription = "Select IP icon",
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
                                 }
                             }
                         }
                     }
                 }
             }
-        }
 
-        // Troubleshooting / Info Card
-        item {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f),
-                        shape = RoundedCornerShape(24.dp)
-                    )
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+            // Troubleshooting / Info Card
+            item {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f),
+                            shape = RoundedCornerShape(24.dp)
+                        )
                 ) {
-                    Text(
-                        text = "Connectivity Tips",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.Top
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Wifi,
-                            contentDescription = "Wifi Tip",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
                         Text(
-                            text = "Both devices must be connected to the same local Wi-Fi network (LAN) for streaming to work.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = "Connectivity Tips",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
                         )
-                    }
 
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.PlayCircle,
-                            contentDescription = "Native Audio Tip",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = "Unlike listening in a web browser, this native receiver runs in the background and won't be paused or killed when the screen turns off.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Wifi,
+                                contentDescription = "Wifi Tip",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = "Both devices must be connected to the same local Wi-Fi network (LAN) for streaming to work.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PlayCircle,
+                                contentDescription = "Native Audio Tip",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = "Unlike listening in a web browser, this native receiver runs in the background and won't be paused or killed when the screen turns off.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }

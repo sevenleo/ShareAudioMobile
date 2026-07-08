@@ -292,42 +292,41 @@ class AudioStreamingService : Service() {
         serviceScope.launch(Dispatchers.IO) {
             try {
                 val rawInput = client.getInputStream()
-                val pushbackInput = java.io.PushbackInputStream(rawInput, 4)
                 val prefix = ByteArray(4)
                 var bytesRead = 0
                 var isHttp = false
 
                 try {
-                    client.soTimeout = 150
-                    while (bytesRead < 4) {
-                        val r = pushbackInput.read(prefix, bytesRead, 4 - bytesRead)
-                        if (r == -1) break
-                        bytesRead += r
+                    val startTime = System.currentTimeMillis()
+                    while (rawInput.available() < 4 && (System.currentTimeMillis() - startTime) < 150) {
+                        delay(10)
                     }
-                    if (bytesRead == 4 &&
-                        prefix[0] == 'G'.code.toByte() &&
-                        prefix[1] == 'E'.code.toByte() &&
-                        prefix[2] == 'T'.code.toByte() &&
-                        prefix[3] == ' '.code.toByte()
-                    ) {
-                        isHttp = true
+                    val available = rawInput.available()
+                    if (available >= 4) {
+                        bytesRead = rawInput.read(prefix, 0, 4)
+                        if (bytesRead == 4 &&
+                            prefix[0] == 'G'.code.toByte() &&
+                            prefix[1] == 'E'.code.toByte() &&
+                            prefix[2] == 'T'.code.toByte() &&
+                            prefix[3] == ' '.code.toByte()
+                        ) {
+                            isHttp = true
+                        }
                     }
-                } catch (e: java.net.SocketTimeoutException) {
-                    // Timeout expired - treat as native client
                 } catch (e: Exception) {
                     Log.e(TAG, "Error checking client header", e)
                 }
 
-                // Push back any read bytes so the subsequent reader can read them
-                if (bytesRead > 0) {
+                val finalInputStream = if (bytesRead > 0) {
+                    val pushbackInput = java.io.PushbackInputStream(rawInput, 4)
                     pushbackInput.unread(prefix, 0, bytesRead)
+                    pushbackInput
+                } else {
+                    rawInput
                 }
 
-                // Reset socket timeout back to 0 (infinite)
-                client.soTimeout = 0
-
                 if (isHttp) {
-                    val reader = pushbackInput.bufferedReader()
+                    val reader = finalInputStream.bufferedReader()
                     val reqLine = reader.readLine() ?: return@launch
                     val parts = reqLine.split(" ")
                     if (parts.size < 2) return@launch
