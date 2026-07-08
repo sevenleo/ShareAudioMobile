@@ -4,6 +4,19 @@ This file records the history of changes, improvements, optimizations, and bug f
 
 ---
 
+## [v1.7.0] - 2026-07-08 (Size Optimization & ABI Splits)
+### 🚀 APK Size Reduction
+* **R8 Minification & Resource Shrinking:**
+  * Enabled `isMinifyEnabled = true` and `isShrinkResources = true` in release builds to strip unused code and resources, dramatically reducing the APK size.
+  * Set `isCrunchPngs = true` to optimize drawable assets.
+* **ABI Splitting:**
+  * Configured ABI splits in Gradle to output architecture-specific APKs (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`) to minimize install size on single-architecture devices (like Android TV/smartphones) lacking storage space.
+  * Generated an optimized universal fallback APK.
+* **Updated Build Automation:**
+  * Enhanced `build.bat` to detect, rename, and copy all generated split APKs (`ShareAudioLite-universal.apk`, `ShareAudioLite-arm64-v8a.apk`, etc.) into the `apks/` directory.
+
+---
+
 ## [v1.6.0] - 2026-07-08 (Universal Release Build & Android TV Compatibility)
 ### 🚀 Build System Overhaul
 * **Release-First Build Strategy:**
