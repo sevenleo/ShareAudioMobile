@@ -34,15 +34,29 @@ This is the best method for those wishing to develop locally, run on custom emul
 
 ---
 
-## ⌨️ Method 3: Command Line Compilation (Correct way for this repository)
+## ⌨️ Method 3: Command Line Compilation (Terminal)
 
-For this project, the recommended CLI flow is to use **`build.bat`** on Windows.
+If you prefer to compile using only the terminal without launching the resource-heavy Android Studio interface:
 
+<<<<<<< HEAD
 ### Universal APK (recommended for all devices)
 1. Open terminal in the project root.
 2. Run:
+=======
+### Step-by-Step Instructions:
+1. Open the terminal in the root folder of the project.
+2. Make sure the `JAVA_HOME` environment variable is pointing to JDK 17+.
+3. Run the compilation command:
+>>>>>>> 1cd394227934543730cbdd8081d1fd213a20a4bc
 
+#### On Linux / macOS:
+```bash
+./gradlew assembleDebug
+```
+
+#### On Windows (Command Prompt or PowerShell):
 ```powershell
+<<<<<<< HEAD
 .\build.bat
 ```
 
@@ -74,12 +88,22 @@ apks/ShareAudioLite.apk
 * Debug variant (development only):
 ```
 apks/ShareAudioLite-debug.apk
+=======
+gradlew.bat assembleDebug
+```
+
+### Where to find the generated APK?
+After the terminal outputs `BUILD SUCCESSFUL`, your APK file will be located in the following path relative to the project root:
+```
+app/build/outputs/apk/debug/app-debug.apk
+>>>>>>> 1cd394227934543730cbdd8081d1fd213a20a4bc
 ```
 
 ---
 
 ## 🔒 Generating a Production Version (Signed Release)
 
+<<<<<<< HEAD
 To distribute the application with a production keystore, set environment variables before building:
 
 ```powershell
@@ -102,3 +126,18 @@ If these variables are not set, `build.bat` automatically uses the project's `de
    * `com.sevenleo.shareaudiolite`
    * `com.sevenleo.shareaudiolite.debug` (from older builds)
 5. On Android TV, use a file manager app (e.g., X-plore) to open the APK.
+=======
+To distribute the application or install it permanently with code size optimizations, compile a **Release** version:
+
+```bash
+# Local terminal
+./gradlew assembleRelease
+```
+
+The generated file will be at:
+```
+app/build/outputs/apk/release/app-release-unsigned.apk
+```
+
+*Note: To install a Release APK on a phone, it must be digitally signed with a security key using the `apksigner` utility from the Android SDK or by configuring the visual signing assistant in `Build -> Generate Signed Bundle / APK` in Android Studio.*
+>>>>>>> 1cd394227934543730cbdd8081d1fd213a20a4bc

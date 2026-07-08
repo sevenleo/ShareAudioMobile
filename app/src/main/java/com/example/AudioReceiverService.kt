@@ -56,6 +56,7 @@ class AudioReceiverService : Service() {
 
     private var audioTrack: AudioTrack? = null
     private var mediaCodec: MediaCodec? = null
+    private var receiverFrameCount = 0
 
     inner class LocalBinder : Binder() {
         fun getService(): AudioReceiverService = this@AudioReceiverService
@@ -94,6 +95,7 @@ class AudioReceiverService : Service() {
 
     private fun startReceiver(ip: String) {
         stopReceiver()
+        receiverFrameCount = 0
 
         _receiverState.value = State.Connecting
         startForegroundWithNotification("Connecting to $ip...")
@@ -314,16 +316,25 @@ class AudioReceiverService : Service() {
         val track = audioTrack ?: return
 
         try {
+            if (receiverFrameCount < 10) {
+                val hexBytes = payload.take(8).joinToString(" ") { String.format("%02X", it) }
+                Log.i(TAG, "OPUS_RCV_LOG: Packet #${receiverFrameCount + 1}, size=${payload.size} bytes, first 8 bytes=[$hexBytes]")
+                receiverFrameCount++
+            }
+
             val inputBufferIndex = codec.dequeueInputBuffer(10000)
             if (inputBufferIndex >= 0) {
                 val inputBuffer = codec.getInputBuffer(inputBufferIndex)
                 inputBuffer?.clear()
                 inputBuffer?.put(payload)
                 codec.queueInputBuffer(inputBufferIndex, 0, payload.size, System.nanoTime() / 1000, 0)
+            } else if (receiverFrameCount < 10) {
+                Log.w(TAG, "OPUS_RCV_LOG: No input buffer available in MediaCodec")
             }
 
             val bufferInfo = MediaCodec.BufferInfo()
             var outputBufferIndex = codec.dequeueOutputBuffer(bufferInfo, 10000)
+            var decodedChunks = 0
             while (outputBufferIndex >= 0) {
                 val outputBuffer = codec.getOutputBuffer(outputBufferIndex)
                 if (outputBuffer != null && bufferInfo.size > 0) {
@@ -331,6 +342,7 @@ class AudioReceiverService : Service() {
                     outputBuffer.position(bufferInfo.offset)
                     outputBuffer.get(pcmBytes)
                     track.write(pcmBytes, 0, pcmBytes.size)
+                    decodedChunks++
                 }
                 codec.releaseOutputBuffer(outputBufferIndex, false)
                 outputBufferIndex = codec.dequeueOutputBuffer(bufferInfo, 0)
