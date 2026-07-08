@@ -1,0 +1,86 @@
+# 📡 Guia Técnico de Conexão e Sincronização (SYNC.md)
+
+Este documento detalha o funcionamento da conexão, do pareamento e da desconexão entre os dispositivos no **ShareAudioLite**, além de indicar como localizar e customizar esses parâmetros para estudos ou testes futuros.
+
+Toda a lógica e os parâmetros de rede foram centralizados na classe isolada **[`NetworkSyncManager.kt`](file:///d:/GITHUB/ShareAudioLite/app/src/main/java/com/example/NetworkSyncManager.kt)**.
+
+---
+
+## 🛠️ 1. Localização dos Parâmetros no Código
+
+Para alterar qualquer parâmetro de sincronização ou pareamento, modifique as constantes no arquivo **[`NetworkSyncManager.kt`](file:///d:/GITHUB/ShareAudioLite/app/src/main/java/com/example/NetworkSyncManager.kt)**:
+
+| Constante | Valor Padrão | Descrição |
+| :--- | :--- | :--- |
+| `PORT` | `8080` | Porta TCP do servidor de streaming e sonda. |
+| `PROBE_TIMEOUT_MS` | `3000` (3s) | Tempo limite para a sonda inicial (`/info`). |
+| `CONNECTION_TIMEOUT_MS` | `5000` (5s) | Tempo limite para conectar à rota de áudio (`/stream`). |
+| `SERVER_DETECTION_DELAY_MS` | `150L` (150ms) | Janela de detecção silenciosa do cliente no transmissor (Evita NSO/Socket Tainting). |
+| `STREAM_BUFFER_SIZE_OPUS` | `512` bytes | Buffer de leitura de rede para o decodificador Opus móvel. |
+| `STREAM_BUFFER_SIZE_PCM` | `8192` bytes | Buffer de leitura de rede para fluxos PCM. |
+| `SAL1_HEADER_SIZE` | `16` bytes | Tamanho em bytes do cabeçalho binário customizado `SAL1`. |
+
+---
+
+## 📡 2. Como Funciona a Conexão (Fluxo Completo)
+
+A negociação de protocolo e pareamento entre dispositivos ocorre em 4 fases:
+
+```
+  RECEPTOR (Mobile/Desktop)                     TRANSMISSOR (Mobile/Desktop)
+           │                                                │
+           │ ─── 1. Sonda HTTP: GET /info (Porta 8080) ───> │
+           │                                                │ (Lógica available() 150ms)
+           │ <── 2. Resposta HTTP JSON (Ex: codec=pcm) ──── │
+           │                                                │
+           │ ─── 3. Inicia Fluxo: GET /stream ────────────> │
+           │                                                │ (Adiciona à lista de clientes)
+           │ <── 4. Transmissão Contínua (PCM/Opus) ─────── │
+```
+
+### Fase 1: A Sonda (Probe / Handshake)
+O receptor inicia conectando-se à porta `8080` e enviando um cabeçalho simples: `"GET /info HTTP/1.1\r\n\r\n"`.
+- O Transmissor recebe a conexão e aguarda até **`SERVER_DETECTION_DELAY_MS`** (150ms) sem bloquear o soquete por timeout.
+- Como o transmissor recebe dados imediatamente (`"GET "`), ele identifica o cliente como HTTP.
+- O transmissor responde enviando o JSON de metadados (`sampleRate`, `channels`, `codec`, `bitrate`, `chunkSize`) e fecha a conexão da sonda imediatamente.
+
+### Fase 2: Configuração de Áudio Local
+O receptor analisa os metadados do JSON:
+- Instancia e inicia o decodificador **`MediaCodec`** se o codec for `"opus"`.
+- Instancia a saída física **`AudioTrack`** utilizando o método helper `NetworkSyncManager.createAudioTrack(...)`.
+  - **Tamanho do Buffer:** O buffer do `AudioTrack` é alocado como `(minBufferSize * 2).coerceAtLeast(16384)`. Essa configuração garante estabilidade do driver físico do Android, impedindo que a pilha de áudio injete atrasos automáticos de proteção.
+
+### Fase 3: Conexão do Stream
+O receptor inicia uma segunda conexão HTTP à rota `http://<IP>:8080/stream`:
+- O Transmissor aceita a conexão, escreve os cabeçalhos HTTP com suporte a controle de cache (`Cache-Control: no-cache, no-store...`) e adiciona a conexão à lista de clientes ativos (`activeClients`).
+- A partir desse momento, o áudio capturado e processado é enviado continuamente ao receptor.
+
+---
+
+## 💾 3. Detalhes do Cabeçalho Binário `SAL1`
+
+Para clientes nativos silenciados (Desktop em C++ nativo conectando sem requisição HTTP), o pareamento é binário direto:
+1. O transmissor aceita a conexão e, após 150ms de silêncio do cliente, envia o cabeçalho binário `SAL1` de 16 bytes:
+   * **Bytes 0-3:** Magic Bytes `"SAL1"`
+   * **Byte 4:** Versão do Protocolo (`1`)
+   * **Byte 5:** Modo (`1 = balanced`, `2 = ultrafast`, `3 = quality`)
+   * **Byte 6:** Codec (`1 = PCM`, `2 = Opus`)
+   * **Byte 7:** Canais (`2` estéreo)
+   * **Byte 8:** Bytes por amostra (`2` para 16-bit)
+   * **Bytes 9-10:** Tamanho do pacote (Big-Endian uint16, ex: `1024` ou `2048`)
+   * **Byte 11:** Reservado (`0`)
+   * **Bytes 12-15:** Taxa de amostragem (Big-Endian uint32, fixado em `48000`)
+2. O receptor valida o cabeçalho com `NetworkSyncManager.validateSal1Header` e passa a consumir a stream nativa.
+
+---
+
+## 🚫 4. Fluxo de Desconexão e Limpeza
+
+Tanto em conexões HTTP quanto Socket TCP puro, a desconexão é detectada pelo receptor se o fluxo de dados parar ou o socket retornar EOF (`-1` bytes lidos).
+
+1. **Receptor (`AudioReceiverService.kt`):**
+   - Interrompe a leitura de rede.
+   - Dispara a limpeza física (`cleanupAudio`): para e libera o `AudioTrack` e o `MediaCodec` da memória.
+   - Atualiza o estado da UI para `Connecting` e tenta reconectar em loop a cada 2 segundos.
+2. **Transmissor (`AudioStreamingService.kt`):**
+   - Se ocorrer falha ou queda de escrita no socket de um cliente ativo, o transmissor captura a exceção de I/O, remove o cliente da lista `activeClients`, atualiza o contador e fecha o socket do cliente com segurança.

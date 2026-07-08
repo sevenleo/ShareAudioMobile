@@ -41,7 +41,7 @@ class AudioStreamingService : Service() {
         const val EXTRA_RESULT_CODE = "extra_result_code"
         const val EXTRA_RESULT_DATA = "extra_result_data"
 
-        const val PORT = 8080
+        val PORT = NetworkSyncManager.PORT
 
         // Live stats Flow
         private val _serviceState = MutableStateFlow<State>(State.Stopped)
@@ -292,40 +292,17 @@ class AudioStreamingService : Service() {
         serviceScope.launch(Dispatchers.IO) {
             try {
                 val rawInput = client.getInputStream()
-                val prefix = ByteArray(4)
-                var bytesRead = 0
-                var isHttp = false
+                val result = NetworkSyncManager.detectClientProtocol(rawInput)
 
-                try {
-                    val startTime = System.currentTimeMillis()
-                    while (rawInput.available() < 4 && (System.currentTimeMillis() - startTime) < 150) {
-                        delay(10)
-                    }
-                    val available = rawInput.available()
-                    if (available >= 4) {
-                        bytesRead = rawInput.read(prefix, 0, 4)
-                        if (bytesRead == 4 &&
-                            prefix[0] == 'G'.code.toByte() &&
-                            prefix[1] == 'E'.code.toByte() &&
-                            prefix[2] == 'T'.code.toByte() &&
-                            prefix[3] == ' '.code.toByte()
-                        ) {
-                            isHttp = true
-                        }
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error checking client header", e)
-                }
-
-                val finalInputStream = if (bytesRead > 0) {
+                val finalInputStream = if (result.bytesRead > 0) {
                     val pushbackInput = java.io.PushbackInputStream(rawInput, 4)
-                    pushbackInput.unread(prefix, 0, bytesRead)
+                    pushbackInput.unread(result.prefix, 0, result.bytesRead)
                     pushbackInput
                 } else {
                     rawInput
                 }
 
-                if (isHttp) {
+                if (result.isHttp) {
                     val reader = finalInputStream.bufferedReader()
                     val reqLine = reader.readLine() ?: return@launch
                     val parts = reqLine.split(" ")
@@ -409,7 +386,7 @@ class AudioStreamingService : Service() {
                 } else {
                     // Native client connection: Send SAL1 header and add to active clients directly
                     val mode = getSelectedAudioMode()
-                    val header = buildSal1Header(mode)
+                    val header = NetworkSyncManager.buildSal1Header(mode)
                     val out = client.getOutputStream()
                     out.write(header)
                     out.flush()
@@ -425,48 +402,6 @@ class AudioStreamingService : Service() {
                 try { client.close() } catch (ex: Exception) {}
             }
         }
-    }
-
-    internal fun buildSal1Header(mode: String): ByteArray {
-        val header = ByteArray(16)
-        // Magic: "SAL1"
-        header[0] = 'S'.code.toByte()
-        header[1] = 'A'.code.toByte()
-        header[2] = 'L'.code.toByte()
-        header[3] = '1'.code.toByte()
-        // Version: 1
-        header[4] = 1.toByte()
-        // Mode
-        val modeByte = when (mode) {
-            "balanced" -> 1.toByte()
-            "ultrafast" -> 2.toByte()
-            else -> 3.toByte() // quality
-        }
-        header[5] = modeByte
-        // Codec: 1 = PCM, 2 = Opus
-        val codecByte = if (mode == "quality") 2.toByte() else 1.toByte()
-        header[6] = codecByte
-        // Channels: 2
-        header[7] = 2.toByte()
-        // Bytes/Sample: 2
-        header[8] = 2.toByte()
-        // Packet Size: Big-Endian uint16
-        val packetSize = when (mode) {
-            "balanced" -> 2048
-            "ultrafast" -> 1024
-            else -> 4096
-        }
-        header[9] = ((packetSize shr 8) and 0xFF).toByte()
-        header[10] = (packetSize and 0xFF).toByte()
-        // Reserved: 0
-        header[11] = 0.toByte()
-        // Sample Rate: 48000 (0x0000BB80)
-        header[12] = 0.toByte()
-        header[13] = 0.toByte()
-        header[14] = 0xBB.toByte()
-        header[15] = 0x80.toByte()
-        
-        return header
     }
 
     private fun setupAudioCaptureAndEncoding() {

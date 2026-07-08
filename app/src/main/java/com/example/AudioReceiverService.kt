@@ -115,7 +115,7 @@ class AudioReceiverService : Service() {
 
                     val probeSocket = java.net.Socket()
                     try {
-                        probeSocket.connect(java.net.InetSocketAddress(ip, 8080), 3000)
+                        probeSocket.connect(java.net.InetSocketAddress(ip, NetworkSyncManager.PORT), NetworkSyncManager.PROBE_TIMEOUT_MS)
                         probeSocket.tcpNoDelay = true
                         
                         val out = probeSocket.getOutputStream()
@@ -123,9 +123,9 @@ class AudioReceiverService : Service() {
                         out.flush()
                         
                         val inp = probeSocket.getInputStream()
-                        val initialBytes = ByteArray(16)
+                        val initialBytes = ByteArray(NetworkSyncManager.SAL1_HEADER_SIZE)
                         var bytesRead = 0
-                        probeSocket.soTimeout = 3000
+                        probeSocket.soTimeout = NetworkSyncManager.PROBE_TIMEOUT_MS
                         while (bytesRead < 4) {
                             val r = inp.read(initialBytes, bytesRead, 4 - bytesRead)
                             if (r == -1) break
@@ -149,18 +149,14 @@ class AudioReceiverService : Service() {
                                     val json = JSONObject(jsonStr)
                                     codec = json.optString("codec", "opus")
                                 }
-                            } else if (initialBytes[0] == 'S'.code.toByte() &&
-                                initialBytes[1] == 'A'.code.toByte() &&
-                                initialBytes[2] == 'L'.code.toByte() &&
-                                initialBytes[3] == '1'.code.toByte()
-                            ) {
+                            } else if (NetworkSyncManager.validateSal1Header(initialBytes)) {
                                 isHttp = false
-                                while (bytesRead < 16) {
-                                    val r = inp.read(initialBytes, bytesRead, 16 - bytesRead)
+                                while (bytesRead < NetworkSyncManager.SAL1_HEADER_SIZE) {
+                                    val r = inp.read(initialBytes, bytesRead, NetworkSyncManager.SAL1_HEADER_SIZE - bytesRead)
                                     if (r == -1) break
                                     bytesRead += r
                                 }
-                                if (bytesRead == 16) {
+                                if (bytesRead == NetworkSyncManager.SAL1_HEADER_SIZE) {
                                     val codecByte = initialBytes[6].toInt() and 0xFF
                                     codec = if (codecByte == 2) "opus" else "pcm"
                                 }
@@ -180,27 +176,8 @@ class AudioReceiverService : Service() {
                     val sampleRate = 48000
                     val channelConfig = AudioFormat.CHANNEL_OUT_STEREO
                     val audioFormat = AudioFormat.ENCODING_PCM_16BIT
-                    val minBufferSize = AudioTrack.getMinBufferSize(sampleRate, channelConfig, audioFormat)
-                    val bufferSize = (minBufferSize * 2).coerceAtLeast(16384)
 
-                    audioTrack = AudioTrack.Builder()
-                        .setAudioAttributes(
-                            AudioAttributes.Builder()
-                                .setUsage(AudioAttributes.USAGE_MEDIA)
-                                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                                .build()
-                        )
-                        .setAudioFormat(
-                            AudioFormat.Builder()
-                                .setEncoding(audioFormat)
-                                .setSampleRate(sampleRate)
-                                .setChannelMask(channelConfig)
-                                .build()
-                        )
-                        .setBufferSizeInBytes(bufferSize)
-                        .setTransferMode(AudioTrack.MODE_STREAM)
-                        .build()
-
+                    audioTrack = NetworkSyncManager.createAudioTrack(sampleRate, channelConfig, audioFormat)
                     audioTrack?.play()
 
                     // Step 3: Initialize MediaCodec for Opus if needed
@@ -219,10 +196,11 @@ class AudioReceiverService : Service() {
                     }
 
                     // Step 4: Stream read loop
+                    val streamBufferSize = if (codec == "opus") NetworkSyncManager.STREAM_BUFFER_SIZE_OPUS else NetworkSyncManager.STREAM_BUFFER_SIZE_PCM
                     if (isHttp) {
-                        val streamUrl = URL("http://$ip:8080/stream")
+                        val streamUrl = URL("http://$ip:${NetworkSyncManager.PORT}/stream")
                         connection = streamUrl.openConnection() as HttpURLConnection
-                        connection.connectTimeout = 5000
+                        connection.connectTimeout = NetworkSyncManager.CONNECTION_TIMEOUT_MS
                         connection.readTimeout = 0
                         connection.requestMethod = "GET"
                         connection.setRequestProperty("Connection", "keep-alive")
@@ -231,31 +209,27 @@ class AudioReceiverService : Service() {
                             throw Exception("Server returned code ${connection.responseCode}")
                         }
 
-                        inputStream = java.io.BufferedInputStream(connection.inputStream)
+                        inputStream = java.io.BufferedInputStream(connection.inputStream, streamBufferSize)
                     } else {
                         val socket = java.net.Socket()
-                        socket.connect(java.net.InetSocketAddress(ip, 8080), 5000)
+                        socket.connect(java.net.InetSocketAddress(ip, NetworkSyncManager.PORT), NetworkSyncManager.CONNECTION_TIMEOUT_MS)
                         socket.tcpNoDelay = true
                         socket.receiveBufferSize = 65536
                         rawSocket = socket
                         
                         val rawIn = socket.getInputStream()
-                        val bufferedIn = java.io.BufferedInputStream(rawIn)
+                        val bufferedIn = java.io.BufferedInputStream(rawIn, streamBufferSize)
                         inputStream = bufferedIn
 
                         // Read 16-byte SAL1 header first to skip it (we already parsed the probe)
-                        val headerBytes = ByteArray(16)
+                        val headerBytes = ByteArray(NetworkSyncManager.SAL1_HEADER_SIZE)
                         var headerRead = 0
-                        while (headerRead < 16) {
-                            val r = bufferedIn.read(headerBytes, headerRead, 16 - headerRead)
+                        while (headerRead < NetworkSyncManager.SAL1_HEADER_SIZE) {
+                            val r = bufferedIn.read(headerBytes, headerRead, NetworkSyncManager.SAL1_HEADER_SIZE - headerRead)
                             if (r == -1) throw Exception("Stream closed unexpectedly while reading SAL1 header")
                             headerRead += r
                         }
-                        if (headerBytes[0] != 'S'.code.toByte() ||
-                            headerBytes[1] != 'A'.code.toByte() ||
-                            headerBytes[2] != 'L'.code.toByte() ||
-                            headerBytes[3] != '1'.code.toByte()
-                        ) {
+                        if (!NetworkSyncManager.validateSal1Header(headerBytes)) {
                             throw Exception("Invalid SAL1 Magic Header from server")
                         }
                     }
