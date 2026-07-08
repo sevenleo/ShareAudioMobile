@@ -103,7 +103,7 @@ class AudioReceiverService : Service() {
         receiveJob = serviceScope.launch(Dispatchers.IO) {
             while (isActive) {
                 var connection: HttpURLConnection? = null
-                var inputStream: BufferedInputStream? = null
+                var inputStream: java.io.InputStream? = null
                 var rawSocket: java.net.Socket? = null
                 try {
                     _receiverState.value = State.Connecting
@@ -173,6 +173,9 @@ class AudioReceiverService : Service() {
                         try { probeSocket.close() } catch (e: Exception) {}
                     }
 
+                    // Force raw TCP socket connection for native client stream playback
+                    isHttp = false
+
                     _receiverState.value = State.Connected(ip, codec)
                     updateNotification("Connected to $ip ($codec)")
 
@@ -231,7 +234,7 @@ class AudioReceiverService : Service() {
                             throw Exception("Server returned code ${connection.responseCode}")
                         }
 
-                        inputStream = BufferedInputStream(connection.inputStream)
+                        inputStream = connection.inputStream
                     } else {
                         val socket = java.net.Socket()
                         socket.connect(java.net.InetSocketAddress(ip, 8080), 5000)
@@ -239,14 +242,14 @@ class AudioReceiverService : Service() {
                         socket.receiveBufferSize = 65536
                         rawSocket = socket
                         
-                        val bufferedIn = BufferedInputStream(socket.getInputStream())
-                        inputStream = bufferedIn
+                        val rawIn = socket.getInputStream()
+                        inputStream = rawIn
 
                         // Read 16-byte SAL1 header first to skip it (we already parsed the probe)
                         val headerBytes = ByteArray(16)
                         var headerRead = 0
                         while (headerRead < 16) {
-                            val r = bufferedIn.read(headerBytes, headerRead, 16 - headerRead)
+                            val r = rawIn.read(headerBytes, headerRead, 16 - headerRead)
                             if (r == -1) throw Exception("Stream closed unexpectedly while reading SAL1 header")
                             headerRead += r
                         }
