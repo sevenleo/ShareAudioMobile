@@ -34,59 +34,45 @@ This is the best method for those wishing to develop locally, run on custom emul
 
 ---
 
-## ⌨️ Method 3: Command Line Compilation (Correct way for this repository)
+## ⌨️ Method 3: Command Line Compilation (Terminal)
 
-For this project, the recommended CLI flow is to use **`build.bat`** on Windows.
+If you prefer to compile using only the terminal without launching the resource-heavy Android Studio interface:
 
-### Debug APK (recommended for installation tests)
-1. Open terminal in the project root.
-2. Run:
+### Step-by-Step Instructions:
+1. Open the terminal in the root folder of the project.
+2. Make sure the `JAVA_HOME` environment variable is pointing to JDK 17+.
+3. Run the compilation command:
 
+#### On Linux / macOS:
+```bash
+./gradlew assembleDebug
+```
+
+#### On Windows (Command Prompt or PowerShell):
 ```powershell
-.\build.bat debug
+gradlew.bat assembleDebug
 ```
 
-3. Install this file:
-```
-apks/app-debug.apk
-```
-
-### What `build.bat` does automatically
-* Uses `gradlew.bat` when available.
-* If wrapper is missing, downloads compatible Gradle into `.tools\gradle\`.
-* Builds the APK and copies the latest output to `apks\` (overwriting old file).
-
-### APK output paths
-* Main Gradle output:
+### Where to find the generated APK?
+After the terminal outputs `BUILD SUCCESSFUL`, your APK file will be located in the following path relative to the project root:
 ```
 app/build/outputs/apk/debug/app-debug.apk
-```
-* Recommended file to share/install:
-```
-apks/app-debug.apk
 ```
 
 ---
 
 ## 🔒 Generating a Production Version (Signed Release)
 
-To distribute the application, compile a **Release** version:
+To distribute the application or install it permanently with code size optimizations, compile a **Release** version:
 
-```powershell
-# Windows
-.\build.bat release
+```bash
+# Local terminal
+./gradlew assembleRelease
 ```
 
-Generated files:
-* `app/build/outputs/apk/release/app-release.apk`
-* `apks/app-release.apk`
+The generated file will be at:
+```
+app/build/outputs/apk/release/app-release-unsigned.apk
+```
 
-*Note: In this project, release build requires `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` environment variables (or a default `my-upload-key.jks` at project root).*
-
----
-
-## Troubleshooting: "There was a problem parsing the package"
-
-1. Always install the newly generated file from `apks\app-debug.apk` (or `apks\app-release.apk`).
-2. Re-run `.\build.bat debug` to refresh the APK copy.
-3. Ensure your phone is Android 6.0+ (project `minSdk = 23`).
+*Note: To install a Release APK on a phone, it must be digitally signed with a security key using the `apksigner` utility from the Android SDK or by configuring the visual signing assistant in `Build -> Generate Signed Bundle / APK` in Android Studio.*
