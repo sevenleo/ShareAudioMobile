@@ -1,4 +1,4 @@
-package com.sevenleo.shareaudio
+package com.sevenleo.shareaudiomobile
 
 import android.media.AudioAttributes
 import android.media.AudioFormat

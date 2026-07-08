@@ -1,4 +1,4 @@
-package com.sevenleo.shareaudio.ui.theme
+package com.sevenleo.shareaudiomobile.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

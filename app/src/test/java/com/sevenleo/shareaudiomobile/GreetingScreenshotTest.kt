@@ -1,8 +1,8 @@
-package com.sevenleo.shareaudio
+package com.sevenleo.shareaudiomobile
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
-import com.sevenleo.shareaudio.ui.theme.MyApplicationTheme
+import com.sevenleo.shareaudiomobile.ui.theme.MyApplicationTheme
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule

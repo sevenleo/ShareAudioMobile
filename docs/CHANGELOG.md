@@ -1,6 +1,6 @@
-# CHANGELOG - ShareAudio
+# CHANGELOG - ShareAudioMobile
 
-This file records the history of changes, improvements, optimizations, and bug fixes made to the **ShareAudio** application ecosystem.
+This file records the history of changes, improvements, optimizations, and bug fixes made to the **ShareAudioMobile** application ecosystem.
 
 ---
 
@@ -13,20 +13,20 @@ This file records the history of changes, improvements, optimizations, and bug f
   * Configured ABI splits in Gradle to output architecture-specific APKs (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`) to minimize install size on single-architecture devices (like Android TV/smartphones) lacking storage space.
   * Generated an optimized universal fallback APK.
 * **Updated Build Automation:**
-  * Enhanced `build.bat` to detect, rename, and copy all generated split APKs (`ShareAudio-universal.apk`, `ShareAudio-arm64-v8a.apk`, etc.) into the `apks/` directory.
+  * Enhanced `build.bat` to detect, rename, and copy all generated split APKs (`ShareAudioMobile-universal.apk`, `ShareAudioMobile-arm64-v8a.apk`, etc.) into the `apks/` directory.
 * **Project Identity Alignment:**
-  * Updated the public project name to **ShareAudio** and aligned the Android package, namespace and application ID to `com.sevenleo.shareaudio`.
+  * Updated the public project name to **ShareAudioMobile** and aligned the Android package, namespace and application ID to `com.sevenleo.shareaudiomobile`.
 
 ---
 
 ## [v1.6.0] - 2026-07-08 (Universal Release Build & Android TV Compatibility)
 ### 🚀 Build System Overhaul
 * **Release-First Build Strategy:**
-  * `.\build.bat` now defaults to `assembleRelease` instead of `assembleDebug`, producing a clean, non-debuggable APK (`apks/ShareAudio.apk`) that is universally compatible with smartphones, tablets and Android TVs.
-  * Eliminated the dual-APK output (`app-debug.apk` + `app-debug-tv.apk`). A single `ShareAudio.apk` is now generated with v1+v2+v3 signatures.
+  * `.\build.bat` now defaults to `assembleRelease` instead of `assembleDebug`, producing a clean, non-debuggable APK (`apks/ShareAudioMobile.apk`) that is universally compatible with smartphones, tablets and Android TVs.
+  * Eliminated the dual-APK output (`app-debug.apk` + `app-debug-tv.apk`). A single `ShareAudioMobile.apk` is now generated with v1+v2+v3 signatures.
   * Release signing now falls back to the project's `debug.keystore` when production keystore environment variables are not set, enabling seamless local release builds.
 * **Removed Debug Package Identity:**
-  * Removed `applicationIdSuffix = ".debug"` and `versionNameSuffix = "-debug"` from the debug build type. The package name is now always `com.sevenleo.shareaudio` regardless of build variant.
+  * Removed `applicationIdSuffix = ".debug"` and `versionNameSuffix = "-debug"` from the debug build type. The package name is now always `com.sevenleo.shareaudiomobile` regardless of build variant.
 
 ### 🐛 Android TV Compatibility Fixes
 * **Eliminated `android:debuggable="true"` Flag:**
@@ -66,7 +66,7 @@ This file records the history of changes, improvements, optimizations, and bug f
 
 ### 🏷️ Package Identity & Brand Customization
 * **Application ID Customization:**
-  * Updated the default package name (Application ID) to `com.sevenleo.shareaudio` across build configurations.
+  * Updated the default package name (Application ID) to `com.sevenleo.shareaudiomobile` across build configurations.
 
 ---
 

@@ -1,7 +1,7 @@
-# ShareAudio - Documentação Unificada
+# ShareAudioMobile - Documentação Unificada
 ## (Manual do Desenvolvedor, Arquitetura, UI & Sincronização)
 
-O **ShareAudio** é uma solução de alta performance em Kotlin para Android projetada para capturar o áudio interno do sistema (músicas, jogos, vídeos) e transmiti-lo em tempo real, com latência ultra-baixa, para qualquer dispositivo (navegador web ou outro aplicativo receptor nativo) conectado na mesma rede Wi-Fi local.
+O **ShareAudioMobile** é uma solução de alta performance em Kotlin para Android projetada para capturar o áudio interno do sistema (músicas, jogos, vídeos) e transmiti-lo em tempo real, com latência ultra-baixa, para qualquer dispositivo (navegador web ou outro aplicativo receptor nativo) conectado na mesma rede Wi-Fi local.
 
 Este documento unifica e consolida o **Manual de Arquitetura**, as **decisões de UI/design** incorporadas anteriormente em documentação separada, e o **Plano de Sincronização Cross-Platform** com o cliente Desktop (C++20).
 
@@ -205,7 +205,7 @@ O fluxo de dados de áudio segue imediatamente o cabeçalho. Em modo Opus, cada 
 
 ## 📡 5. Funcionamento Detalhado do Receptor (Receiver / Client)
 
-O aplicativo do ShareAudio também atua como um receptor nativo de alta performance no Android (`AudioReceiverService`) ou via cliente Web HTML5.
+O aplicativo do ShareAudioMobile também atua como um receptor nativo de alta performance no Android (`AudioReceiverService`) ou via cliente Web HTML5.
 
 ### 1. Prevenção de Loopback de Rede (`isLocalIpAddress`)
 Para evitar que o usuário conecte o receptor ao transmissor ativo no próprio dispositivo (gerando microfonia extrema e picos destrutivos de CPU), o aplicativo valida o IP inserido:

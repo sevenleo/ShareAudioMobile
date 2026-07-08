@@ -1,14 +1,14 @@
 # 📡 Guia Técnico de Conexão e Sincronização (SYNC.md)
 
-Este documento detalha o funcionamento da conexão, do pareamento e da desconexão entre os dispositivos no **ShareAudio**, além de indicar como localizar e customizar esses parâmetros para estudos ou testes futuros.
+Este documento detalha o funcionamento da conexão, do pareamento e da desconexão entre os dispositivos no **ShareAudioMobile**, além de indicar como localizar e customizar esses parâmetros para estudos ou testes futuros.
 
-Toda a lógica e os parâmetros de rede foram centralizados na classe isolada **[`NetworkSyncManager.kt`](../app/src/main/java/com/sevenleo/shareaudio/NetworkSyncManager.kt)**.
+Toda a lógica e os parâmetros de rede foram centralizados na classe isolada **[`NetworkSyncManager.kt`](../app/src/main/java/com/sevenleo/shareaudiomobile/NetworkSyncManager.kt)**.
 
 ---
 
 ## 🛠️ 1. Localização dos Parâmetros no Código
 
-Para alterar qualquer parâmetro de sincronização ou pareamento, modifique as constantes no arquivo **[`NetworkSyncManager.kt`](../app/src/main/java/com/sevenleo/shareaudio/NetworkSyncManager.kt)**:
+Para alterar qualquer parâmetro de sincronização ou pareamento, modifique as constantes no arquivo **[`NetworkSyncManager.kt`](../app/src/main/java/com/sevenleo/shareaudiomobile/NetworkSyncManager.kt)**:
 
 | Constante | Valor Padrão | Descrição |
 | :--- | :--- | :--- |

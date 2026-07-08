@@ -10,11 +10,11 @@ plugins {
 }
 
 android {
-  namespace = "com.sevenleo.shareaudio"
+  namespace = "com.sevenleo.shareaudiomobile"
   compileSdk = 34
 
   defaultConfig {
-    applicationId = "com.sevenleo.shareaudio"
+    applicationId = "com.sevenleo.shareaudiomobile"
     minSdk = 29
     targetSdk = 34
     versionCode = 3

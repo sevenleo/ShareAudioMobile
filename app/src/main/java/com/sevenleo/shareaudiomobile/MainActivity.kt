@@ -1,4 +1,4 @@
-package com.sevenleo.shareaudio
+package com.sevenleo.shareaudiomobile
 
 import android.content.ClipboardManager
 import android.content.ClipData
@@ -54,7 +54,7 @@ import android.content.res.Configuration
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import com.sevenleo.shareaudio.ui.theme.MyApplicationTheme
+import com.sevenleo.shareaudiomobile.ui.theme.MyApplicationTheme
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -385,7 +385,7 @@ fun Header(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "ShareAudio",
+                    text = "ShareAudioMobile",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -732,7 +732,7 @@ fun TransmitterScreen(
                     modifier = Modifier.padding(bottom = 32.dp)
                 ) {
                     Text(
-                        text = "© 2024 ShareAudio • Open Source",
+                        text = "© 2024 ShareAudioMobile • Open Source",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )

@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "ShareAudio"
+rootProject.name = "ShareAudioMobile"
 
 include(":app")
