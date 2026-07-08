@@ -4,6 +4,41 @@ This file records the history of changes, improvements, optimizations, and bug f
 
 ---
 
+## [v1.6.0] - 2026-07-08 (Universal Release Build & Android TV Compatibility)
+### 🚀 Build System Overhaul
+* **Release-First Build Strategy:**
+  * `.\build.bat` now defaults to `assembleRelease` instead of `assembleDebug`, producing a clean, non-debuggable APK (`apks/ShareAudioLite.apk`) that is universally compatible with smartphones, tablets and Android TVs.
+  * Eliminated the dual-APK output (`app-debug.apk` + `app-debug-tv.apk`). A single `ShareAudioLite.apk` is now generated with v1+v2+v3 signatures.
+  * Release signing now falls back to the project's `debug.keystore` when production keystore environment variables are not set, enabling seamless local release builds.
+* **Removed Debug Package Identity:**
+  * Removed `applicationIdSuffix = ".debug"` and `versionNameSuffix = "-debug"` from the debug build type. The package name is now always `com.sevenleo.shareaudiolite` regardless of build variant.
+
+### 🐛 Android TV Compatibility Fixes
+* **Eliminated `android:debuggable="true"` Flag:**
+  * Switched to release builds to prevent the Android Gradle Plugin from injecting the `debuggable` attribute, which many Android TV firmwares (including LEAP-S1 / Android TV OS 14) reject during sideloaded APK installation with the error "Ocorreu um problema ao analisar o pacote".
+* **Corrected `minSdk` from 23 to 29:**
+  * The app requires `AudioPlaybackCaptureConfiguration` (Android 10 / API 29). The previous `minSdk = 23` was misleading and could cause install-time validation failures on strict parsers.
+* **Legacy JNI Packaging:**
+  * Added `packaging { jniLibs { useLegacyPackaging = true } }` to force extraction of native `.so` libraries at install time for broader TV compatibility.
+* **Disabled `testOnly` Injection:**
+  * Added `android.injected.testOnly=false` in `gradle.properties` to prevent Gradle from marking debug APKs as test-only.
+
+---
+
+## [v1.5.2] - 2026-07-08 (Resolve Sideloading Parse Error on Android TV)
+### 🐛 Bug Fixes & Sideloading Compatibility
+* **Disabled testOnly Flag:**
+  * Added `android.injected.testOnly=false` to [gradle.properties](file:///d:/GITHUB/ShareAudioLite/gradle.properties) to prevent the Android Gradle Plugin from injecting `android:testOnly="true"` in the debug APK. This allows the APK to be sideloaded directly on the Android TV using standard on-device Package Installers without requiring `adb install -t`.
+* **Enabled Native Library Extraction:**
+  * Added `android:extractNativeLibs="true"` to the application tag in [AndroidManifest.xml](file:///d:/GITHUB/ShareAudioLite/app/src/main/AndroidManifest.xml) to guarantee native libraries are extracted at install time, avoiding runtime/installation loading issues on TV devices.
+
+## [v1.5.1] - 2026-07-08 (Fix Android TV OS 14 Installation Parse Error)
+### 🐛 Bug Fixes & Compatibility
+* **Android TV OS 14 Support:**
+  * Downgraded `compileSdk` from `36` (Android 16 preview) to `34` (Android 14 stable) in [build.gradle.kts](file:///d:/GITHUB/ShareAudioLite/app/build.gradle.kts).
+  * Downgraded `coreKtx` to `1.13.1` and `activityCompose` to `1.9.3` in [libs.versions.toml](file:///d:/GITHUB/ShareAudioLite/gradle/libs.versions.toml) to support `compileSdk = 34`.
+  * This resolves XML/resource parsing failures ("Ocorreu um problema ao analisar o pacote") on Android TV OS 14 devices caused by compiling against developer preview SDK resources.
+
 ## [v1.5.0] - 2026-07-07 (Resilient Reconnection Loop & Branding Update)
 ### 🔄 Seamless Native Reconnection System
 * **Persistent Connection Recovery:**

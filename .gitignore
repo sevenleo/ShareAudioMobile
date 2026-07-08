@@ -19,3 +19,4 @@ debug.keystore
 /.tools
 /apks
 app-debug.apk
+.apk

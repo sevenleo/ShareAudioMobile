@@ -30,7 +30,7 @@ This is the best method for those wishing to develop locally, run on custom emul
 4. Wait for the initial Gradle sync to complete (this may take a few minutes on the first run to download dependencies).
 5. In the top menu of Android Studio, click:
    * `Build` -> `Build Bundle(s) / APK(s)` -> `Build APK(s)`.
-6. Once completed, a notification will appear in the bottom-right corner. Click **"locate"** to open the folder containing the ready-to-install **`app-debug.apk`** file.
+6. Once completed, a notification will appear in the bottom-right corner. Click **"locate"** to open the folder containing the ready-to-install APK file.
 
 ---
 
@@ -38,55 +38,67 @@ This is the best method for those wishing to develop locally, run on custom emul
 
 For this project, the recommended CLI flow is to use **`build.bat`** on Windows.
 
-### Debug APK (recommended for installation tests)
+### Universal APK (recommended for all devices)
 1. Open terminal in the project root.
 2. Run:
 
 ```powershell
-.\build.bat debug
+.\build.bat
 ```
 
-3. Install this file:
+3. Install this file on your smartphone, tablet or Android TV:
 ```
-apks/app-debug.apk
+apks/ShareAudioLite.apk
 ```
 
 ### What `build.bat` does automatically
+* Defaults to **release** build (non-debuggable, compatible with all devices including Android TV).
 * Uses `gradlew.bat` when available.
 * If wrapper is missing, downloads compatible Gradle into `.tools\gradle\`.
-* Builds the APK and copies the latest output to `apks\` (overwriting old file).
+* Builds the APK and copies the latest output to `apks\ShareAudioLite.apk`.
+* If `KEYSTORE_PATH`, `STORE_PASSWORD` and `KEY_PASSWORD` environment variables are set, uses your production keystore. Otherwise falls back to `debug.keystore` for local release signing.
+
+### Debug APK (for development only)
+```powershell
+.\build.bat debug
+```
+Output: `apks/ShareAudioLite-debug.apk`
+
+> **Note:** Debug APKs contain `android:debuggable="true"` and may **not install** on some Android TV devices.
 
 ### APK output paths
-* Main Gradle output:
-```
-app/build/outputs/apk/debug/app-debug.apk
-```
 * Recommended file to share/install:
 ```
-apks/app-debug.apk
+apks/ShareAudioLite.apk
+```
+* Debug variant (development only):
+```
+apks/ShareAudioLite-debug.apk
 ```
 
 ---
 
 ## 🔒 Generating a Production Version (Signed Release)
 
-To distribute the application, compile a **Release** version:
+To distribute the application with a production keystore, set environment variables before building:
 
 ```powershell
-# Windows
-.\build.bat release
+$env:KEYSTORE_PATH = "path\to\your\keystore.jks"
+$env:STORE_PASSWORD = "your-store-password"
+$env:KEY_PASSWORD = "your-key-password"
+.\build.bat
 ```
 
-Generated files:
-* `app/build/outputs/apk/release/app-release.apk`
-* `apks/app-release.apk`
-
-*Note: In this project, release build requires `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` environment variables (or a default `my-upload-key.jks` at project root).*
+If these variables are not set, `build.bat` automatically uses the project's `debug.keystore` for signing.
 
 ---
 
 ## Troubleshooting: "There was a problem parsing the package"
 
-1. Always install the newly generated file from `apks\app-debug.apk` (or `apks\app-release.apk`).
-2. Re-run `.\build.bat debug` to refresh the APK copy.
-3. Ensure your phone is Android 6.0+ (project `minSdk = 23`).
+1. Always use the **release** APK (`apks\ShareAudioLite.apk`), not a debug build.
+2. Re-run `.\build.bat` to regenerate a fresh APK.
+3. Ensure device Android version is **10.0+** (project `minSdk = 29`).
+4. If needed, uninstall old variants before retrying install:
+   * `com.sevenleo.shareaudiolite`
+   * `com.sevenleo.shareaudiolite.debug` (from older builds)
+5. On Android TV, use a file manager app (e.g., X-plore) to open the APK.

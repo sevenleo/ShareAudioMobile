@@ -11,7 +11,7 @@ if /I "%~1"=="--help" set "SHOW_HELP=1" & goto :help
 if /I "%~1"=="-h" set "SHOW_HELP=1" & goto :help
 
 set "BUILD_TYPE=%~1"
-if "%BUILD_TYPE%"=="" set "BUILD_TYPE=debug"
+if "%BUILD_TYPE%"=="" set "BUILD_TYPE=release"
 set "APKS_DIR=%ROOT_DIR%apks"
 
 set "LOCAL_GRADLE_HOME=%ROOT_DIR%.tools\gradle\gradle-%REQUIRED_GRADLE_VERSION%"
@@ -79,7 +79,7 @@ echo [OK] Local Gradle ready: "%LOCAL_GRADLE_CMD%"
 exit /b 0
 
 :build_debug
-echo [INFO] Building DEBUG APK (universal)...
+echo [INFO] Building DEBUG APK...
 call "%GRADLE_CMD%" --no-daemon :app:assembleDebug
 if errorlevel 1 (
   echo [ERROR] Debug build failed.
@@ -90,28 +90,13 @@ if not exist "%GENERATED_APK%" (
   echo [ERROR] APK not found after build: "%GENERATED_APK%"
   exit /b 1
 )
-call :publish_apk debug "%GENERATED_APK%"
+call :publish_apk "%GENERATED_APK%" "ShareAudioLite-debug.apk"
 if errorlevel 1 exit /b 1
-echo [OK] APK generated: "%GENERATED_APK%"
+echo [OK] Debug APK generated: "%APKS_DIR%\ShareAudioLite-debug.apk"
 exit /b 0
 
 :build_release
-if not defined KEYSTORE_PATH set "KEYSTORE_PATH=%ROOT_DIR%my-upload-key.jks"
-if not exist "%KEYSTORE_PATH%" (
-  echo [ERROR] Keystore not found: "%KEYSTORE_PATH%"
-  echo [INFO] Set KEYSTORE_PATH, STORE_PASSWORD and KEY_PASSWORD before release build.
-  exit /b 1
-)
-if not defined STORE_PASSWORD (
-  echo [ERROR] STORE_PASSWORD is not defined.
-  exit /b 1
-)
-if not defined KEY_PASSWORD (
-  echo [ERROR] KEY_PASSWORD is not defined.
-  exit /b 1
-)
-
-echo [INFO] Building RELEASE APK (universal)...
+echo [INFO] Building RELEASE APK (universal, non-debuggable)...
 call "%GRADLE_CMD%" --no-daemon :app:assembleRelease
 if errorlevel 1 (
   echo [ERROR] Release build failed.
@@ -122,15 +107,16 @@ if not exist "%GENERATED_APK%" (
   echo [ERROR] APK not found after build: "%GENERATED_APK%"
   exit /b 1
 )
-call :publish_apk release "%GENERATED_APK%"
+call :publish_apk "%GENERATED_APK%" "ShareAudioLite.apk"
 if errorlevel 1 exit /b 1
-echo [OK] APK generated: "%GENERATED_APK%"
+echo [OK] Universal APK generated: "%APKS_DIR%\ShareAudioLite.apk"
+echo [INFO] This APK is compatible with smartphones, tablets and Android TVs.
 exit /b 0
 
 :publish_apk
-set "PUBLISH_TYPE=%~1"
-set "SOURCE_APK=%~2"
-set "DEST_APK=%APKS_DIR%\app-%PUBLISH_TYPE%.apk"
+set "SOURCE_APK=%~1"
+set "DEST_NAME=%~2"
+set "DEST_APK=%APKS_DIR%\%DEST_NAME%"
 
 if not exist "%APKS_DIR%" mkdir "%APKS_DIR%" >nul 2>nul
 copy /y "%SOURCE_APK%" "%DEST_APK%" >nul
@@ -143,17 +129,21 @@ exit /b 0
 
 :help
 echo Usage:
-echo   build.bat [debug^|release]
+echo   build.bat [release^|debug]
 echo.
 echo Examples:
-echo   build.bat
-echo   build.bat debug
-echo   build.bat release
+echo   build.bat            (defaults to release)
+echo   build.bat release    (recommended: universal APK for all devices)
+echo   build.bat debug      (debug variant, may not install on Android TV)
 echo.
 echo Notes:
-echo   - debug: generates app\build\outputs\apk\debug\app-debug.apk
-echo   - release: requires KEYSTORE_PATH, STORE_PASSWORD and KEY_PASSWORD
-echo   - generated APK is also copied to apks\app-debug.apk or apks\app-release.apk
-echo   - if gradlew.bat is missing, this script downloads Gradle %REQUIRED_GRADLE_VERSION% to .tools\gradle
+echo   - release (default): generates a universal, non-debuggable APK compatible
+echo     with smartphones, tablets and Android TVs.
+echo     Output: apks\ShareAudioLite.apk
+echo   - debug: generates a debuggable APK (may be blocked on some Android TVs).
+echo     Output: apks\ShareAudioLite-debug.apk
+echo   - If KEYSTORE_PATH, STORE_PASSWORD and KEY_PASSWORD are set, release uses
+echo     your production keystore. Otherwise it falls back to debug.keystore.
+echo   - If gradlew.bat is missing, this script downloads Gradle %REQUIRED_GRADLE_VERSION% to .tools\gradle
 if "%SHOW_HELP%"=="1" exit /b 0
 exit /b 1
