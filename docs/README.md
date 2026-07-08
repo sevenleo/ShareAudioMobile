@@ -1,33 +1,49 @@
-# ShareAudioLite - Transmissão de Áudio em Tempo Real via Rede Local (LAN)
+# ShareAudioLite - Documentação Unificada
+## (Manual do Desenvolvedor, Design & Sincronização)
 
 O **ShareAudioLite** é uma solução de alta performance em Kotlin para Android projetada para capturar o áudio interno do sistema (músicas, jogos, vídeos) e transmiti-lo em tempo real, com latência ultra-baixa, para qualquer dispositivo (navegador web ou outro aplicativo receptor nativo) conectado na mesma rede Wi-Fi local.
 
+Este documento unifica e consolida o **Manual de Arquitetura**, as **Decisões de Design**, e o **Plano de Sincronização Cross-Platform** com o cliente Desktop (C++20).
+
 ---
 
-## 🚀 Arquitetura Geral do Sistema
+## 🏛️ 1. Arquitetura Geral do Sistema
 
 O ecossistema é baseado em um modelo **Cliente-Servidor (Bidirecional)** que opera totalmente de forma local, eliminando a necessidade de servidores externos ou conexão com a Internet.
 
+O sistema é desacoplado em três frentes principais operando de forma assíncrona:
+1. **Android Host App (Servidor):** Captura o fluxo de áudio de loopback do sistema, empacota os blocos em tempo real e os serve de forma concorrente em sockets TCP.
+2. **Cliente Receptor Web (Player):** Uma interface HTML5 leve que consome o fluxo de alta frequência, decodifica os pacotes dinamicamente e agenda a reprodução com um algoritmo ativo de controle de desvio de clock (jitter buffer).
+3. **Android Native Receiver (Cliente Nativo):** Um serviço em segundo plano no Android (`AudioReceiverService`) que consome o fluxo TCP bruto diretamente do servidor, fornecendo máxima resiliência e estabilidade.
+
+### Diagrama de Fluxo de Áudio e Rede:
+
 ```
-       [Dispositivo Transmissor] (Server: Porta 8080)
-                   │
-                   ├───> Captura Áudio Interno (AudioPlaybackCapture)
-                   ├───> Codifica em tempo real (MediaCodec Opus ou PCM Bruto)
-                   │
-                   ▼  (Protocolo HTTP com Keep-Alive / Fluxo Binário)
-        ┌─────────────────────────────────────────────────────────┐
-        │  /stream ──> Envio Contínuo de Pacotes                  │
-        │  /info   ──> Metadados do Codec e Status do Servidor    │
-        │  /       ──> Página Web de Recepção (HTML5/WebAudio)    │
-        └─────────────────────────────────────────────────────────┘
-                   │
-                   ├───> [Cliente Web] (Qualquer Navegador modernizado via Web Audio API)
-                   └───> [Cliente Nativo] (Outro Android rodando AudioReceiverService)
+[Áudio Interno do Sistema]
+          │ (Android Loopback API)
+          ▼
+[AudioRecord Capture] ────► [Codificador MediaCodec Opus (Quality Mode)]
+          │                                        │
+          ▼ (PCM Bruto)                            ▼ (Pacotes Opus)
+ ┌────────────────────────────────────────────────────────┐
+ │           ServerSocket (Porta TCP 8080)                │
+ └────────────────────────────────────────────────────────┘
+          │ (Rede Wi-Fi Local)            │ (Rede Wi-Fi Local)
+          ▼                               ▼
+ ┌────────────────────────────────┐ ┌────────────────────────────────┐
+ │     Receptor Web (HTML5)       │ │    Receptor Nativo (Android)   │
+ │   - Web Audio API              │ │   - AudioReceiverService       │
+ │   - AudioDecoder WebCodecs     │ │   - Decodificador MediaCodec   │
+ │   - Adaptive Jitter Buffer     │ │   - AudioTrack (Modo Stream)   │
+ └────────────────────────────────┘ └────────────────────────────────┘
+          │                               │
+          ▼                               ▼
+     Alto-falantes                  Alto-falantes
 ```
 
 ---
 
-## ⚡ Especificações Técnicas de Modos e Variáveis de Transmissão
+## ⚡ 2. Especificações Técnicas de Modos de Transmissão
 
 O aplicativo oferece **3 modos de transmissão** finamente ajustados para equilibrar latência, largura de banda e resiliência de rede:
 
@@ -60,93 +76,250 @@ O aplicativo oferece **3 modos de transmissão** finamente ajustados para equili
 * **Buffer do Receptor Web:** ~3ms (latência total fim-a-fim sub-10ms).
 * **Caso de Uso:** Jogos competitivos e monitoramento de áudio ao vivo. Requer uma conexão Wi-Fi extremamente estável e de forte sinal (5 GHz recomendado) para evitar "pops" ou estalos causados por variações de jitter na rede local.
 
+### Resumo Comparativo de Parâmetros:
+
+| Parâmetro / Modo | 🎨 Quality Mode | ⚖️ Balanced Mode | ⚡ Ultrafast Mode |
+| :--- | :---: | :---: | :---: |
+| **Codec Utilizado** | Opus (Comprimido) | PCM (Não comprimido) | PCM (Não comprimido) |
+| **Taxa de Amostragem**| 48.000 Hz (Estéreo) | 48.000 Hz (Estéreo) | 48.000 Hz (Estéreo) |
+| **Consumo de Banda** | Baixo (~16 KB/s) | Alto (~192 KB/s) | Alto (~192 KB/s) |
+| **Tamanho do Chunk** | Dinâmico (Opus frames) | 2048 bytes (10.6ms) | 1024 bytes (5.3ms) |
+| **Buffer Alvo (Web)** | ~15ms | ~10ms | ~3ms |
+| **Tolerância Máxima** | 100ms | 45ms | 20ms |
+
 ---
 
-## 🛠️ Funcionamento do Servidor de Envio (Transmitter / Server)
+## 🛠️ 3. Funcionamento Detalhado do Transmissor (Server)
 
-O transmissor é orquestrado por um serviço em segundo plano persistente do Android (`AudioStreamingService`), rodando como um **Foreground Service** do tipo `mediaProjection`.
+O transmissor é orquestrado por um serviço em segundo plano persistente do Android (`AudioStreamingService`), rodando como um **Foreground Service** do tipo `mediaProjection` para garantir que o sistema operacional não mate o serviço sob restrições de baixo consumo.
 
 ### 1. Fluxo de Captura de Som do Sistema
-O áudio é capturado utilizando a API **AudioPlaybackCaptureConfiguration** introduzida no Android 10 (API 29+).
+O áudio é capturado utilizando a API **AudioPlaybackCaptureConfiguration** introduzida no Android 10 (API 29+):
 * O serviço solicita acesso ao sistema através do gerenciador de projeção (`MediaProjectionManager`).
 * Após aprovação em tempo real pelo usuário, configura o `AudioRecord` usando um filtro para capturar apenas mídias de áudio normais (`USAGE_MEDIA`), jogos (`USAGE_GAME`) e canais não definidos (`USAGE_UNKNOWN`).
-* Áudios protegidos por políticas restritivas do aplicativo de origem (DRM) são filtrados automaticamente pelo kernel do Android.
+* A gravação (`AudioRecord`) é inicializada em 48.000 Hz, Estéreo, PCM Linear de 16 bits para evitar o overhead de reamostragem de CPU.
 
-### 2. Infraestrutura do Servidor e Detecção Híbrida (Option C)
-O aplicativo inicia uma instância nativa de `ServerSocket` atrelada à porta padrão **`8080`**:
-* **Otimização de Rede:** O `ServerSocket` possui a propriedade `reuseAddress = true` habilitada para evitar conflitos de reaproveitamento de portas em reinicializações rápidas.
-* **Desativação do Algoritmo de Nagle (`tcpNoDelay = true`):** Cada conexão de cliente aceita desativa o agrupamento padrão do TCP. Isso garante que os pequenos pacotes de áudio (sejam de 1024 bytes ou frames Opus comprimidos) sejam enviados imediatamente pela placa de rede, reduzindo a latência à escala física.
-* **Buffer de Envio Estendido:** O tamanho do buffer de envio do Socket é ajustado para `65.536 bytes` para evitar gargalos sob alta carga.
-* **Detecção Automática do Tipo de Cliente:** Ao receber uma nova conexão, o servidor temporariamente ajusta o timeout do socket para `150ms` e realiza uma leitura peek (PushbackInputStream) dos primeiros 4 bytes:
-  - Se os primeiros bytes forem `"GET "` (indicando protocolo HTTP/1.1), o socket é tratado como uma requisição web para servir a página de reprodução (`/`), o endpoint de metadados (`/info`) ou o stream (`/stream`).
-  - Se ocorrer timeout ou os bytes não corresponderem a uma requisição HTTP, o servidor identifica o cliente como um **Receptor Nativo** (ex: o cliente Desktop C++ ou outro receptor nativo Android). Ele reconfigura o socket, envia imediatamente o cabeçalho binário `SAL1` de 16 bytes e passa a transmitir os frames de áudio de forma direta, sem qualquer overhead HTTP.
+### 2. Infraestrutura do Servidor e Otimizações de Socket
+O transmissor inicia uma instância nativa de `ServerSocket` atrelada à porta padrão **`8080`**:
+* **`reuseAddress = true`**: Habilitado para evitar conflitos de reaproveitamento de portas em reinicializações rápidas.
+* **`tcpNoDelay = true`**: Desativa o Algoritmo de Nagle. Garante que os pequenos pacotes de áudio (1024 bytes ou frames Opus) sejam enviados imediatamente pela placa de rede, reduzindo a latência à escala física.
+* **Buffer de Envio Estendido**: Ajustado para `65.536 bytes` (64KB) para evitar gargalos sob alta carga de rede.
 
-### 3. Rotas HTTP Implementadas (Clientes Web / HTTP)
-Para clientes identificados no modo HTTP, o servidor responde a requisições através do método de processamento de fluxos assíncronos em corrotinas Kotlin (`Dispatchers.IO`):
+### 3. Algoritmo de Detecção Híbrida (Opção C)
+Para garantir compatibilidade bidirecional com clientes HTTP (Navegadores) e Sockets nativos silenciosos, o servidor implementa o seguinte algoritmo de triagem ao aceitar uma conexão:
 
-* **`GET /`**: Retorna uma página HTML5 ultra-leve embarcada no código da aplicação. Esta página utiliza a **Web Audio API** do navegador cliente para se conectar ao stream de áudio, decodificar os blocos (ou frame-by-frame se Opus) e reproduzi-los com sincronia fina de clock.
-* **`GET /info`**: Fornece um payload JSON com metadados do estado atual da transmissão. Exemplo de retorno:
-  ```json
-  {
-    "status": "streaming",
-    "connectedClients": 2,
-    "sampleRate": 48000,
-    "channels": 2,
-    "codec": "opus"
-  }
+```
+                     Novo Cliente Conectado via TCP
+                                    │
+                     Aguardar dados por até 150ms
+                                    │
+         ┌─────────────────────────┴─────────────────────────┐
+         ▼ (Dados recebidos < 150ms)                         ▼ (Timeout / Silêncio)
+     Primeiros 4 bytes == "GET "?                        Assumir Cliente Nativo
+          │                                                   │
+     ┌────┴───────────────┐                                   │
+     ▼ Sim                ▼ Não                               ▼
+Tratar como HTTP      Tratar como Nativo             Enviar Header "SAL1" (16B)
+(Servir /, /info,     Enviar Header "SAL1"           Iniciar Stream de Áudio Bruto
+ /stream)             Iniciar Stream Bruto
+```
+
+* **Leitura Peek (`PushbackInputStream`)**: O servidor realiza a leitura temporária dos primeiros 4 bytes sem consumi-los do buffer principal de rede.
+* Se os bytes iniciais forem `"GET "` (HTTP), a conexão é processada como uma requisição Web normal.
+* Caso expire o timeout de **150ms** ou os dados não sejam HTTP, o servidor classifica o cliente como **Receptor Nativo** (ex: o cliente Desktop C++ ou o receptor nativo Android), envia imediatamente o cabeçalho binário `SAL1` de 16 bytes e passa a injetar áudio cru direto no canal TCP.
+
+### 4. Respostas HTTP e Cabeçalhos do Servidor Web
+Quando um cliente conecta via protocolo HTTP/1.1, o servidor retorna cabeçalhos específicos para cada rota:
+
+#### A. Endpoint do Stream (`GET /stream`)
+Fornece a transmissão contínua de blocos binários (PCM ou Opus emoldurado).
+```http
+HTTP/1.1 200 OK
+Content-Type: application/octet-stream
+Connection: keep-alive
+Cache-Control: no-cache, no-store, must-revalidate
+Pragma: no-cache
+Access-Control-Allow-Origin: *
+```
+
+#### B. Endpoint de Metadados (`GET /info`)
+Fornece informações do estado atual do servidor e parâmetros da pipeline em formato JSON.
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: <tamanho_em_bytes_do_json>
+Access-Control-Allow-Origin: *
+Connection: close
+```
+**Payload JSON Retornado:**
+```json
+{
+  "status": "streaming",
+  "connectedClients": 1,
+  "sampleRate": 48000,
+  "channels": 2,
+  "codec": "opus",
+  "bitrate": 128000,
+  "chunkSize": 4096
+}
+```
+
+#### C. Página Web de Reprodução (`GET /`)
+Entrega a página do player HTML5 embutida no aplicativo.
+```http
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Length: <tamanho_em_bytes_do_html>
+Access-Control-Allow-Origin: *
+Connection: close
+```
+
+#### D. Rotas Inválidas (404 Not Found)
+```http
+HTTP/1.1 404 Not Found
+Content-Length: 0
+Connection: close
+```
+
+---
+
+## 📐 4. Protocolo Binário e Cabeçalho `SAL1` (16 Bytes)
+
+Sempre que um receptor nativo (TCP bruto) conecta, o servidor transmite o seguinte cabeçalho inicial de 16 bytes:
+
+| Offset (Bytes) | Campo | Tipo de Dado | Valor Esperado / Significado |
+| :--- | :--- | :--- | :--- |
+| `0 - 3` | **Magic** | `char[4]` | `0x53 0x41 0x4C 0x31` (`"SAL1"`) |
+| `4` | **Versão** | `uint8_t` | `0x01` |
+| `5` | **Modo de Áudio** | `uint8_t` | `1` = Balanced, `2` = Ultrafast, `3` = Quality |
+| `6` | **Codec** | `uint8_t` | `1` = PCM Linear, `2` = Opus Comprimido |
+| `7` | **Canais** | `uint8_t` | `0x02` (Estéreo) |
+| `8` | **Bytes por Amostra** | `uint8_t` | `0x02` (16-bit) |
+| `9 - 10` | **Tamanho do Bloco** | `uint16_t` | **Big-Endian**. Tamanho em bytes (ex: `2048` ou `1024`). `0` em modo Opus. |
+| `11` | **Reservado** | `uint8_t` | `0x00` |
+| `12 - 15` | **Taxa de Amostragem**| `uint32_t` | **Big-Endian**. Fixado em `48000` (`0x0000BB80`) |
+
+O fluxo de dados de áudio segue imediatamente o cabeçalho. Em modo Opus, cada frame é prefixado por 2 bytes Big-Endian especificando seu tamanho. Em modo PCM, os blocos são lidos de forma contínua no tamanho estipulado pelo cabeçalho.
+
+---
+
+## 📡 5. Funcionamento Detalhado do Receptor (Receiver / Client)
+
+O aplicativo do ShareAudioLite também atua como um receptor nativo de alta performance no Android (`AudioReceiverService`) ou via cliente Web HTML5.
+
+### 1. Prevenção de Loopback de Rede (`isLocalIpAddress`)
+Para evitar que o usuário conecte o receptor ao transmissor ativo no próprio dispositivo (gerando microfonia extrema e picos destrutivos de CPU), o aplicativo valida o IP inserido:
+* O sistema varre as interfaces de rede locais (`java.net.NetworkInterface`) e bloqueia conexões se o destino corresponder a `localhost`, `127.0.0.1`, `::1` ou ao endereço IP ativo das interfaces Wi-Fi do próprio aparelho.
+
+### 2. Fluxo de Conexão e Handshake do Cliente Nativo
+O receptor Android nativo (`AudioReceiverService`) segue quatro etapas lógicas rigorosas para estabelecer o canal de áudio:
+
+#### Passo 1: Probing de Sockets (Sonda de Informações)
+O cliente abre um soquete TCP temporário direcionado ao IP do servidor na porta 8080. Ele envia a requisição HTTP preliminar `"GET /info HTTP/1.1\r\n\r\n"` e define um tempo limite de leitura (soTimeout) curto de 3.000ms.
+
+#### Passo 2: Análise da Resposta e Detecção do Protocolo
+O cliente lê os primeiros 4 bytes retornados da conexão:
+* **Se a resposta iniciar com `HTTP` (`0x48 0x54 0x54 0x50`)**: O servidor está rodando em modo HTTP Web normal. O cliente consome o cabeçalho da resposta, lê o corpo JSON contendo as informações e faz o parse do campo `"codec"`. A conexão final de áudio será feita estabelecendo uma conexão HTTP `GET /stream`.
+* **Se a resposta iniciar com `SAL1` (`0x53 0x41 0x4C 0x31`)**: O servidor é um socket nativo C++/Android direto. O leitor então consome os 16 bytes do cabeçalho binário `SAL1` e extrai o codec diretamente do byte no Offset 6 (`1` = PCM, `2` = Opus). A conexão final de áudio será aberta estabelecendo um canal Socket bruto direto.
+
+#### Passo 3: Inicialização das Camadas de Hardware e Áudio
+Com base nas informações levantadas, os componentes de hardware são criados:
+* **`AudioTrack`**: Inicializado no modo de escrita contínua (`AudioTrack.MODE_STREAM`) configurado com Taxa de Amostragem de 48.000 Hz, Canais Estéreo e decodificação PCM Linear de 16-bits. O buffer interno do hardware é ajustado para:
+  $$\text{bufferSize} = \max(\text{AudioTrack.getMinBufferSize(...)} \times 2, 16384) \text{ bytes}$$
+* **`MediaCodec` (Decodificador Opus)**: Se o codec retornado for Opus, o receptor inicializa um decodificador de áudio nativo `"audio/opus"`. Para que o decodificador entenda as propriedades do áudio, inicializamos um buffer específico de metadados chamado **`csd-0`** (Codec Specific Data), injetando os 19 bytes do cabeçalho de assinatura do Opus:
+  ```kotlin
+  val csd0 = byteArrayOf(
+      0x4f, 0x70, 0x75, 0x73, 0x48, 0x65, 0x61, 0x64, // "OpusHead"
+      1,                                              // Versão
+      2,                                              // Canais (Estéreo)
+      0, 0,                                           // Pre-skip (0)
+      0x80.toByte(), 0xbb.toByte(), 0, 0,             // Sample rate: 48000 Hz (0x0000BB80)
+      0, 0,                                           // Output Gain (0)
+      0                                               // Channel Mapping Family (0)
+  )
   ```
-* **`GET /stream`**: O canal contínuo de áudio. Retorna o cabeçalho HTTP de fluxo contínuo binário e mantém a conexão aberta (`Connection: keep-alive` com `Content-Type: application/octet-stream`). A partir daqui, a corrotina injeta ciclicamente os blocos de áudio para todos os clientes ativos.
 
-### 4. Protocolo Binário de Socket Puro (Clientes Nativos / SAL1)
-Para clientes identificados como nativos (via timeout de silêncio ou dados não-HTTP), o servidor envia o cabeçalho unificado **`SAL1`** de 16 bytes:
-* **Magic Bytes (4 bytes):** `"SAL1"`
-* **Versão (1 byte):** `0x01`
-* **Modo de Áudio (1 byte):** `1` = Balanced, `2` = Ultrafast, `3` = Quality
-* **Codec (1 byte):** `1` = PCM Linear, `2` = Opus Comprimido
-* **Canais (1 byte):** `0x02` (Estéreo)
-* **Bytes por Amostra (1 byte):** `0x02` (16-bit)
-* **Tamanho do Pacote (2 bytes Big-Endian):** Tamanho do bloco em bytes (ex: `2048` ou `1024`). `0` em modo Opus.
-* **Reservado (1 byte):** `0x00`
-* **Taxa de Amostragem (4 bytes Big-Endian):** `48000` (`0x0000BB80`)
-
-O fluxo de dados de áudio bruto segue imediatamente o cabeçalho. No caso de Opus, cada frame é precedido por 2 bytes Big-Endian especificando seu tamanho exato. No caso de PCM, os blocos brutos de tamanho fixo são enviados diretamente.
+#### Passo 4: Conexão do Stream Contínuo
+* **No modo HTTP**: O cliente abre um canal do tipo `HttpURLConnection` para `http://<IP>:8080/stream` mantendo `Connection: keep-alive` ativo, obtendo o `inputStream`.
+* **No modo Socket Nativo**: O cliente abre um novo `Socket` TCP direto na porta 8080 com `tcpNoDelay = true` e buffer de recebimento de `65536 bytes`. Ele consome e ignora os primeiros 16 bytes (cabeçalho `SAL1` do novo socket) e passa a alimentar o pipeline diretamente do `inputStream` do socket.
 
 ---
 
-## 📡 Funcionamento do Receptor (Receiver / Client)
+### 3. Receptor Web (JavaScript & HTML5)
+O player web utiliza a **Web Audio API** do navegador cliente para renderizar o áudio com latência física imperceptível:
 
-O aplicativo do ShareAudioLite também pode atuar como um receptor nativo de alto desempenho rodando no segundo plano através do `AudioReceiverService`.
+#### A. Algoritmo de Timing e Jitter Buffer Adaptativo
+Para impedir o acúmulo de atraso devido a flutuações e atrasos na rede (jitter), o script JavaScript calcula o agendamento em tempo real dos buffers:
+* **`currentTime`**: Tempo corrente do relógio de hardware de áudio do navegador (`audioContext.currentTime`).
+* **`nextPlayTime`**: Momento agendado no futuro para tocar o próximo buffer.
 
-### 1. Handshake e Conexão Inicial
-1. **Verificação de Loopback (Prevenção de Eco):** Antes de iniciar o soquete de conexão, o aplicativo avalia o IP inserido pelo usuário. Se o IP corresponder a um endereço local do próprio dispositivo (`localhost`, `127.0.0.1` ou o IP atual das interfaces de rede Wi-Fi locais do aparelho), a conexão é **bloqueada** com um aviso seguro ao usuário. Isso evita loops de feedback infinitos que poderiam gerar picos catastróficos de CPU ou ruídos de microfonia intensos.
-2. **Requisição de Metadados:** O cliente faz uma requisição HTTP rápida ao endpoint `http://<IP_DO_SERVIDOR>:8080/info` para determinar automaticamente qual o codec de áudio que o servidor está utilizando no momento (`opus` ou `pcm`).
-3. **Iniciação de Serviços:**
-   * Se o codec for **PCM**, o áudio é repassado diretamente para a escrita rápida.
-   * Se o codec for **Opus**, o receptor inicializa uma instância do decodificador `MediaCodec` utilizando as definições de inicialização do Opus (`csd-0` contendo os bytes mágicos do cabeçalho de inicialização do decodificador Opus: `0x4f, 0x70, 0x75, 0x73, 0x48, 0x65, 0x61, 0x64...`).
+**Lógica de Sincronização:**
+1. Se `nextPlayTime` for menor que `currentTime`, significa que o buffer esgotou (silêncio). Ajustamos o agendamento para o futuro imediato:
+   $$\text{nextPlayTime} = \text{currentTime} + \text{latencyTarget}$$
+2. O buffer é agendado usando `source.start(nextPlayTime)`.
+3. A marca de tempo do próximo bloco é incrementada:
+   $$\text{nextPlayTime} = \text{nextPlayTime} + \text{buffer.duration}$$
 
-### 2. Loop de Leitura do Stream
-O cliente estabelece um canal TCP estável em `http://<IP_DO_SERVIDOR>:8080/stream`:
-* **Fluxo Opus:** 
-  1. O leitor lê os primeiros **2 bytes** para obter o tamanho exato do próximo frame binário codificado em Opus (usando deslocamento de bits Big-Endian: `(byte[0] << 8) | byte[1]`).
-  2. Aloca o buffer de leitura dinâmico exatamente para esse tamanho de payload.
-  3. Consome o payload binário do stream de rede.
-  4. Encaminha o frame comprimido para a fila de decodificação do `MediaCodec` (`dequeueInputBuffer` / `queueInputBuffer`).
-  5. Obtém os buffers decodificados do `MediaCodec` contendo áudio PCM de 16-bits nativo.
-  6. Escreve diretamente no `AudioTrack` configurado em modo stream para reprodução imediata.
-* **Fluxo PCM:** 
-  1. O leitor lê blocos PCM binários de tamanho dinâmico (buffer padrão de leitura de 4096 bytes).
-  2. Os dados de áudio bruto são gravados em tempo real diretamente na fila ativa de reprodução do `AudioTrack` do sistema Android.
+**Lógica de Descarte (Catch Up):**
+Antes de agendar o processamento, o Jitter Buffer avalia se a latência acumulada no canal excedeu a tolerância segura do modo em execução:
+$$\text{if } (\text{nextPlayTime} - \text{currentTime} > \text{dropThreshold})$$
+Se a condição for verdadeira, o bloco de áudio é **descartado imediatamente** (silenciosamente), trazendo o fluxo de reprodução de volta ao tempo real instantaneamente.
 
-### 3. Execução em Segundo Plano Robusta
-O `AudioReceiverService` é executado como um **Foreground Service** utilizando a categoria `mediaPlayback` introduzida no Android 14. Uma notificação permanente é mantida ativa para evitar que o garbage collector do sistema operacional pause a recepção de áudio, garantindo continuidade suave do stream mesmo com a tela do dispositivo bloqueada ou em multitarefa.
+**Valores das Constantes por Modo:**
+* **🎨 Quality Mode**: `latencyTarget = 15ms` (0.015s), `dropThreshold = 100ms` (0.100s).
+* **⚖️ Balanced Mode**: `latencyTarget = 10ms` (0.010s), `dropThreshold = 45ms` (0.045s).
+* **⚡ Ultrafast Mode**: `latencyTarget = 3ms` (0.003s), `dropThreshold = 20ms` (0.020s).
+
+#### B. Decodificação WebCodecs Opus
+No modo Quality, a página web inicializa o decodificador nativo de navegadores modernizados (`AudioDecoder` da WebCodecs API) configurado com o mesmo cabeçalho de inicialização de 19 bytes (`opusHead` / `csd-0`). Isso redireciona o processamento dos frames compactados de Opus diretamente para o decodificador nativo do sistema operacional, dispensando o uso de WebAssembly e reduzindo o consumo de energia.
 
 ---
 
-## 🔒 Tratamento de Falhas e Resiliência
+## 🔒 6. Tratamento de Falhas e Resiliência
 
-* **Loop de Reconexão Contínua (Receptor Nativo):** O `AudioReceiverService` executa todo o seu ciclo de vida em uma corrotina resiliente. Caso ocorra qualquer falha de rede (`IOException`, timeout, ou encerramento do servidor), o cliente transiciona de forma limpa para o estado de **Reconectando** (`State.Connecting`), atualiza a notificação de serviço e tenta se reconectar a cada 2 segundos. O serviço em segundo plano permanece ativo no Android sem interromper o fluxo do aplicativo.
-* **Ciclo de Vida Independente (Server-Client Independence):**
-  * O encerramento voluntário ou inesperado do servidor transmissor **não finaliza** o receptor nativo; o receptor aguarda pacientemente até que o servidor volte a ficar ativo.
-  * O fechamento ou reinicialização do cliente **não interfere** na transmissão ou no funcionamento contínuo do servidor transmissor.
-* **Gestão de Sockets Desconectados:** Se um cliente cair inesperadamente (devido a perda de sinal de Wi-Fi, fechamento do navegador, etc.), o loop de escrita do servidor captura a exceção de entrada/saída (`IOException`), fecha o soquete residual de forma limpa e remove o cliente da lista ativa sem interromper a transmissão para os demais dispositivos conectados.
-* **Tratamento de Mudanças de Rede:** O servidor utiliza mecanismos de captura e tratamento estruturados para reiniciar o pipeline de áudio automaticamente caso o hardware do dispositivo sofra uma interrupção rápida ou o IP local seja alterado pela rede Wi-Fi.
+* **Loop de Reconexão Contínua**: Caso ocorra perda de conexão Wi-Fi ou queda do transmissor, o receptor nativo entra automaticamente no estado `Connecting` e tenta restabelecer a conexão a cada 2 segundos. A notificação de segundo plano se mantém ativa.
+* **Ciclo de Vida Independente**:
+  * Desconectar ou derrubar o receptor **não causa impacto** no transmissor.
+  * Se o servidor for finalizado, o cliente nativo aguarda em loop de reconexão até o servidor retornar à rede de forma transparente.
+* **Fechamento de Clientes Órfãos**: Se um dispositivo cliente perder sinal ou fechar o navegador abruptamente, o transmissor captura a `IOException` na escrita, limpa as conexões obsoletas e prossegue a transmissão para os demais sem interrupções.
+
+---
+
+## 🎨 7. Interface do Usuário e Design Visual (Branding)
+
+Tanto o aplicativo Android quanto a interface web compartilham de um design moderno de alto padrão alinhado às diretrizes do **Material Design 3 (M3)**:
+
+### 1. Aplicativo Mobile
+* **Logotipo Vetorial Soundwave**: Criado um ícone vetorial adaptivo em camadas representando um equalizador de 7 barras (`ic_launcher_foreground.xml`).
+* **Gradientes Vibrantes**: O logotipo apresenta um gradiente linear fluindo verticalmente do verde-neon (`#1DF09A`) ao azul-ciano (`#00A3FF`). A tela e a notificação contam com fundos com gradiente diagonal do azul-ardósia (`#1C253E`) ao escuro-espacial (`#0B101D`).
+* **Contraste de Seleções**: Os seletores de qualidade e latência reagem dinamicamente a temas claros e escuros usando as tags semânticas do M3 (`primaryContainer` e bordas contrastantes).
+
+### 2. Interface Web Client
+* **Visualização Responsiva de Duas Colunas**: Organiza a tela em duas colunas paralelas em desktops para apresentar informações técnicas ao lado dos controles do player, otimizando o espaço e evitando rolagens desnecessárias.
+* **Persistência de Tema**: Preferências de Tema Claro e Escuro são salvas localmente no `localStorage` do navegador para experiências de uso contínuas.
+
+---
+
+## 📅 8. Plano de Sincronização Cross-Platform (Desktop C++)
+
+Para unificar o protocolo entre a versão Android e a versão Desktop escrita em **C++20** (utilizando bibliotecas de rede assíncronas como a **Asio**), o desenvolvimento foi dividido em fases organizadas de compatibilidade simétrica:
+
+### Cronograma de Implementação:
+
+* **Fase A: Camada do Transmissor (Server-Side)**
+  * **Android**: Incorporação do timer assíncrono de 150ms na corrotina Kotlin (`withTimeoutOrNull(150)`) para diferenciar solicitações HTTP (começando com `"GET "`) de conexões de clientes nativos que requerem `SAL1` inicial.
+  * **Desktop**: Criação de um detector de socket similar no servidor C++ utilizando temporizadores assíncronos e rotas HTTP básicas para servir o player web.
+* **Fase B: Camada do Receptor (Client-Side)**
+  * **Android**: Se o receptor móvel detectar um cabeçalho binário `SAL1` direto, ele desvia o fluxo de rede do parser HTTP de forma transparente para rodar a decodificação direta de PCM/Opus.
+  * **Desktop**: O cliente de Desktop tenta estabelecer a conexão TCP de forma silenciosa, processando o cabeçalho `SAL1` de 16 bytes que recebe do servidor móvel após 150ms.
+* **Fase C: Validação de Pacotes Opus**
+  * Ambos os lados descartam frames do tipo `BUFFER_FLAG_CODEC_CONFIG` e utilizam o padrão unificado de frames Opus de 20ms com prefixo de tamanho Big-Endian de 2 bytes.
+
+### Checklist de Testes de Compatibilidade Cruzada:
+
+| Caso de Teste | Transmissor (Servidor) | Receptor (Cliente) | Comportamento Esperado | Tipo de Fluxo |
+| :---: | :--- | :--- | :--- | :--- |
+| **TC-01** | Android Mobile | Navegador Web (Chrome/Safari) | Carrega player web HTML5 via HTTP. Áudio reproduz estável e sincronizado. | **HTTP** |
+| **TC-02** | Android Mobile | Desktop Client (C++20) | Detecção de timeout de 150ms no Mobile, envio do cabeçalho `SAL1` e início do stream bruto TCP. | **TCP Puro / SAL1** |
+| **TC-03** | Desktop Server (C++20) | Android Mobile Receiver | Mobile solicita `/info`, servidor C++ responde via HTTP e fornece stream resiliente. | **HTTP** |
+| **TC-04** | Desktop Server (C++20) | Desktop Client (C++20) | Handshake e fluxo binário direto estabelecidos imediatamente após o timeout de 150ms. | **TCP Puro / SAL1** |

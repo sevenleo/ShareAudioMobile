@@ -1,104 +1,74 @@
-# How to Build the Project into an APK (BUILD.md)
+# Como Compilar o Projeto (BUILD.md)
 
-This practical and straightforward guide explains the best ways to compile the **ShareAudioLite** source code into an installable application package (**APK**) for your Android device.
+Este guia explica como compilar o código-fonte do **ShareAudioLite** localmente no Windows utilizando o script de automação **`build.bat`**. 
 
----
-
-## 🛠️ Method 1: Generating the APK in Google AI Studio (Cloud)
-
-If you are editing the project via the browser in **Google AI Studio**, you can build the APK directly through the platform without installing anything on your local computer:
-
-1. Locate the top-right menu (usually under the settings gear or project configuration options).
-2. Click on the **"Generate APK / AAB"** option (or similar).
-3. The cloud build server will compile the application and provide a button for direct **Download** of the `.apk` file.
-4. Transfer the file to your mobile device and install it (enable installation from unknown sources if prompted).
+O processo está configurado para gerar APKs **altamente otimizados (tamanho reduzido de ~52.7 MB para ~5.3 MB)** através de minificação de código (R8) e divisão por arquitetura (ABI Splits).
 
 ---
 
-## 💻 Method 2: Local Compilation with Android Studio (Recommended)
+## 🛠️ Requisitos Prévios
 
-This is the best method for those wishing to develop locally, run on custom emulators, or make deep modifications to the codebase.
-
-### Prerequisites
-* **Android Studio** (Ladybug version or newer installed).
-* **JDK 17** or newer configured.
-
-### Step-by-Step Instructions:
-1. Download the source code as a ZIP file (click the export button at the top of AI Studio) or clone the Git repository.
-2. Extract the content and open **Android Studio**.
-3. Select **"Open"** and choose the root folder of the project containing the `settings.gradle.kts` file.
-4. Wait for the initial Gradle sync to complete (this may take a few minutes on the first run to download dependencies).
-5. In the top menu of Android Studio, click:
-   * `Build` -> `Build Bundle(s) / APK(s)` -> `Build APK(s)`.
-6. Once completed, a notification will appear in the bottom-right corner. Click **"locate"** to open the folder containing the ready-to-install APK file.
+1. **Java JDK 17** ou superior instalado e configurado no seu sistema.
+   * *Dica: Se você tiver o Android Studio instalado, o JDK já está disponível.*
+2. **Variável de Ambiente `JAVA_HOME`** configurada apontando para o seu JDK (opcional, mas recomendado).
+3. **Conexão com a Internet** (apenas na primeira compilação para baixar as dependências e o Gradle).
 
 ---
 
-## ⌨️ Method 3: Command Line Compilation (Terminal)
+## ⌨️ Como Compilar
 
-If you prefer to compile using only the terminal without launching the resource-heavy Android Studio interface:
+Abra o terminal (PowerShell ou Prompt de Comando) na raiz do projeto e execute os comandos abaixo:
 
-### Universal APK (recommended for all devices)
-1. Open terminal in the project root.
-2. Run:
+### 1. Compilação Otimizada de Release (Recomendada)
+Esta opção gera os APKs finais minificados e divididos por arquitetura para consumir o menor espaço possível no dispositivo.
 
 ```powershell
 .\build.bat
 ```
+*(ou `.\build.bat release`)*
 
-3. Install this file on your smartphone, tablet or Android TV:
-```
-apks/ShareAudioLite.apk
-```
+### 2. Compilação de Debug (Desenvolvimento)
+Use esta opção apenas para testar e debugar rapidamente no emulador ou cabo USB. Ela não aplica otimizações de tamanho.
 
-### What `build.bat` does automatically
-* Defaults to **release** build (non-debuggable, compatible with all devices including Android TV).
-* Uses `gradlew.bat` when available.
-* If wrapper is missing, downloads compatible Gradle into `.tools\gradle\`.
-* Builds the APK and copies the latest output to `apks\ShareAudioLite.apk`.
-* If `KEYSTORE_PATH`, `STORE_PASSWORD` and `KEY_PASSWORD` environment variables are set, uses your production keystore. Otherwise falls back to `debug.keystore` for local release signing.
-
-### Debug APK (for development only)
 ```powershell
 .\build.bat debug
 ```
-Output: `apks/ShareAudioLite-debug.apk`
-
-> **Note:** Debug APKs contain `android:debuggable="true"` and may **not install** on some Android TV devices.
-
-### APK output paths
-* Recommended file to share/install:
-```
-apks/ShareAudioLite.apk
-```
-* Debug variant (development only):
-```
-apks/ShareAudioLite-debug.apk
-```
 
 ---
 
-## 🔒 Generating a Production Version (Signed Release)
+## 📦 O que o `build.bat` faz automaticamente?
 
-To distribute the application with a production keystore, set environment variables before building:
+1. **Verificação de Ambiente**: Verifica se o Java está disponível e se o Gradle está configurado. Se o wrapper (`gradlew.bat`) estiver ausente, ele baixa a versão correta do Gradle de forma automática para a pasta `.tools/`.
+2. **Minificação & Shrinking (R8)**: Remove todo o código e recursos não utilizados das bibliotecas importadas (como o pacote pesado de ícones do Material Design), reduzindo drasticamente o tamanho final do APK.
+3. **Divisão por Arquitetura (ABI Splits)**: Gera APKs individuais para cada processador, evitando que pacotes de arquivos de outras arquiteturas fiquem guardados no dispositivo sem necessidade.
+4. **Assinatura Local**: Assina os pacotes de Release com a chave `debug.keystore` do projeto de forma automática caso não haja chaves de produção definidas.
+
+---
+
+## 📂 Arquivos Gerados (`apks/`)
+
+Após a conclusão da compilação de **Release**, todos os APKs otimizados serão copiados para a pasta **`apks/`** na raiz do projeto:
+
+| Arquivo | Descrição / Arquitetura | Tamanho Médio |
+| :--- | :--- | :---: |
+| **`ShareAudioLite-universal.apk`** | Compatível com todos os aparelhos (Fallback universal). | **~5.33 MB** |
+| **`ShareAudioLite-arm64-v8a.apk`** | Otimizado para processadores ARM 64-bit modernos (celulares e TVs). | **~5.31 MB** |
+| **`ShareAudioLite-armeabi-v7a.apk`** | Otimizado para processadores ARM 32-bit (TVs mais antigas). | **~5.31 MB** |
+| **`ShareAudioLite-x86.apk`** | Otimizado para emuladores e dispositivos Intel 32-bit. | **~5.31 MB** |
+| **`ShareAudioLite-x86_64.apk`** | Otimizado para emuladores e dispositivos Intel 64-bit. | **~5.31 MB** |
+
+> [!TIP]
+> Para economizar o máximo de espaço na sua Android TV, instale a versão específica da arquitetura do seu processador (geralmente `arm64-v8a` ou `armeabi-v7a`).
+
+---
+
+## 🔒 Configurando Assinatura de Produção (Opcional)
+
+Se você preferir assinar a versão de Release com sua própria chave de produção em vez da chave de debug padrão, defina as seguintes variáveis de ambiente no terminal antes de executar o script:
 
 ```powershell
-$env:KEYSTORE_PATH = "path\to\your\keystore.jks"
-$env:STORE_PASSWORD = "your-store-password"
-$env:KEY_PASSWORD = "your-key-password"
+$env:KEYSTORE_PATH = "C:\caminho\para\sua\chave.jks"
+$env:STORE_PASSWORD = "senha-da-keystore"
+$env:KEY_PASSWORD = "senha-da-chave"
 .\build.bat
 ```
-
-If these variables are not set, `build.bat` automatically uses the project's `debug.keystore` for signing.
-
----
-
-## Troubleshooting: "There was a problem parsing the package"
-
-1. Always use the **release** APK (`apks\ShareAudioLite.apk`), not a debug build.
-2. Re-run `.\build.bat` to regenerate a fresh APK.
-3. Ensure device Android version is **10.0+** (project `minSdk = 29`).
-4. If needed, uninstall old variants before retrying install:
-   * `com.sevenleo.shareaudiolite`
-   * `com.sevenleo.shareaudiolite.debug` (from older builds)
-5. On Android TV, use a file manager app (e.g., X-plore) to open the APK.
