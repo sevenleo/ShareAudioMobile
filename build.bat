@@ -92,8 +92,8 @@ if not exist "%DEBUG_OUT_DIR%" (
 )
 
 if exist "%APKS_DIR%" (
-  del /f /q "%APKS_DIR%\ShareAudioLite-debug*.apk" >nul 2>nul
-  del /f /q "%APKS_DIR%\ShareAudioLite-*-debug.apk" >nul 2>nul
+  del /f /q "%APKS_DIR%\ShareAudio-debug*.apk" >nul 2>nul
+  del /f /q "%APKS_DIR%\ShareAudio-*-debug.apk" >nul 2>nul
 ) else (
   mkdir "%APKS_DIR%" >nul 2>nul
 )
@@ -114,15 +114,15 @@ set "SRC_PATH=%~1"
 set "FILE_NAME=%~nx1"
 set "TARGET_NAME="
 
-if "%FILE_NAME%"=="app-universal-debug.apk" set "TARGET_NAME=ShareAudioLite-universal-debug.apk"
-if "%FILE_NAME%"=="app-arm64-v8a-debug.apk" set "TARGET_NAME=ShareAudioLite-arm64-v8a-debug.apk"
-if "%FILE_NAME%"=="app-armeabi-v7a-debug.apk" set "TARGET_NAME=ShareAudioLite-armeabi-v7a-debug.apk"
-if "%FILE_NAME%"=="app-x86-debug.apk" set "TARGET_NAME=ShareAudioLite-x86-debug.apk"
-if "%FILE_NAME%"=="app-x86_64-debug.apk" set "TARGET_NAME=ShareAudioLite-x86_64-debug.apk"
-if "%FILE_NAME%"=="app-debug.apk" set "TARGET_NAME=ShareAudioLite-debug.apk"
+if "%FILE_NAME%"=="app-universal-debug.apk" set "TARGET_NAME=ShareAudio-universal-debug.apk"
+if "%FILE_NAME%"=="app-arm64-v8a-debug.apk" set "TARGET_NAME=ShareAudio-arm64-v8a-debug.apk"
+if "%FILE_NAME%"=="app-armeabi-v7a-debug.apk" set "TARGET_NAME=ShareAudio-armeabi-v7a-debug.apk"
+if "%FILE_NAME%"=="app-x86-debug.apk" set "TARGET_NAME=ShareAudio-x86-debug.apk"
+if "%FILE_NAME%"=="app-x86_64-debug.apk" set "TARGET_NAME=ShareAudio-x86_64-debug.apk"
+if "%FILE_NAME%"=="app-debug.apk" set "TARGET_NAME=ShareAudio-debug.apk"
 
 if "%TARGET_NAME%"=="" (
-  set "TARGET_NAME=%FILE_NAME:app-=ShareAudioLite-%"
+  set "TARGET_NAME=%FILE_NAME:app-=ShareAudio-%"
 )
 
 copy /y "%SRC_PATH%" "%APKS_DIR%\%TARGET_NAME%" >nul
@@ -146,8 +146,8 @@ if not exist "%RELEASE_OUT_DIR%" (
 )
 
 if exist "%APKS_DIR%" (
-  del /f /q "%APKS_DIR%\ShareAudioLite.apk" >nul 2>nul
-  del /f /q "%APKS_DIR%\ShareAudioLite-*.apk" >nul 2>nul
+  del /f /q "%APKS_DIR%\ShareAudio.apk" >nul 2>nul
+  del /f /q "%APKS_DIR%\ShareAudio-*.apk" >nul 2>nul
 ) else (
   mkdir "%APKS_DIR%" >nul 2>nul
 )
@@ -168,15 +168,15 @@ set "SRC_PATH=%~1"
 set "FILE_NAME=%~nx1"
 set "TARGET_NAME="
 
-if "%FILE_NAME%"=="app-universal-release.apk" set "TARGET_NAME=ShareAudioLite-universal.apk"
-if "%FILE_NAME%"=="app-arm64-v8a-release.apk" set "TARGET_NAME=ShareAudioLite-arm64-v8a.apk"
-if "%FILE_NAME%"=="app-armeabi-v7a-release.apk" set "TARGET_NAME=ShareAudioLite-armeabi-v7a.apk"
-if "%FILE_NAME%"=="app-x86-release.apk" set "TARGET_NAME=ShareAudioLite-x86.apk"
-if "%FILE_NAME%"=="app-x86_64-release.apk" set "TARGET_NAME=ShareAudioLite-x86_64.apk"
-if "%FILE_NAME%"=="app-release.apk" set "TARGET_NAME=ShareAudioLite.apk"
+if "%FILE_NAME%"=="app-universal-release.apk" set "TARGET_NAME=ShareAudio-universal.apk"
+if "%FILE_NAME%"=="app-arm64-v8a-release.apk" set "TARGET_NAME=ShareAudio-arm64-v8a.apk"
+if "%FILE_NAME%"=="app-armeabi-v7a-release.apk" set "TARGET_NAME=ShareAudio-armeabi-v7a.apk"
+if "%FILE_NAME%"=="app-x86-release.apk" set "TARGET_NAME=ShareAudio-x86.apk"
+if "%FILE_NAME%"=="app-x86_64-release.apk" set "TARGET_NAME=ShareAudio-x86_64.apk"
+if "%FILE_NAME%"=="app-release.apk" set "TARGET_NAME=ShareAudio.apk"
 
 if "%TARGET_NAME%"=="" (
-  set "TARGET_NAME=%FILE_NAME:app-=ShareAudioLite-%"
+  set "TARGET_NAME=%FILE_NAME:app-=ShareAudio-%"
   set "TARGET_NAME=%TARGET_NAME:-release=%"
 )
 
@@ -199,9 +199,9 @@ echo.
 echo Notes:
 echo   - release (default): generates a universal, non-debuggable APK compatible
 echo     with smartphones, tablets and Android TVs.
-echo     Output: apks\ShareAudioLite.apk
+echo     Output: apks\ShareAudio.apk
 echo   - debug: generates a debuggable APK (may be blocked on some Android TVs).
-echo     Output: apks\ShareAudioLite-debug.apk
+echo     Output: apks\ShareAudio-debug.apk
 echo   - If KEYSTORE_PATH, STORE_PASSWORD and KEY_PASSWORD are set, release uses
 echo     your production keystore. Otherwise it falls back to debug.keystore.
 echo   - If gradlew.bat is missing, this script downloads Gradle %REQUIRED_GRADLE_VERSION% to .tools\gradle

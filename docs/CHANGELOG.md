@@ -1,6 +1,6 @@
-# CHANGELOG - ShareAudioLite
+# CHANGELOG - ShareAudio
 
-This file records the history of changes, improvements, optimizations, and bug fixes made to the **ShareAudioLite** application ecosystem.
+This file records the history of changes, improvements, optimizations, and bug fixes made to the **ShareAudio** application ecosystem.
 
 ---
 
@@ -13,18 +13,20 @@ This file records the history of changes, improvements, optimizations, and bug f
   * Configured ABI splits in Gradle to output architecture-specific APKs (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`) to minimize install size on single-architecture devices (like Android TV/smartphones) lacking storage space.
   * Generated an optimized universal fallback APK.
 * **Updated Build Automation:**
-  * Enhanced `build.bat` to detect, rename, and copy all generated split APKs (`ShareAudioLite-universal.apk`, `ShareAudioLite-arm64-v8a.apk`, etc.) into the `apks/` directory.
+  * Enhanced `build.bat` to detect, rename, and copy all generated split APKs (`ShareAudio-universal.apk`, `ShareAudio-arm64-v8a.apk`, etc.) into the `apks/` directory.
+* **Project Identity Alignment:**
+  * Updated the public project name to **ShareAudio** and aligned the Android package, namespace and application ID to `com.sevenleo.shareaudio`.
 
 ---
 
 ## [v1.6.0] - 2026-07-08 (Universal Release Build & Android TV Compatibility)
 ### 🚀 Build System Overhaul
 * **Release-First Build Strategy:**
-  * `.\build.bat` now defaults to `assembleRelease` instead of `assembleDebug`, producing a clean, non-debuggable APK (`apks/ShareAudioLite.apk`) that is universally compatible with smartphones, tablets and Android TVs.
-  * Eliminated the dual-APK output (`app-debug.apk` + `app-debug-tv.apk`). A single `ShareAudioLite.apk` is now generated with v1+v2+v3 signatures.
+  * `.\build.bat` now defaults to `assembleRelease` instead of `assembleDebug`, producing a clean, non-debuggable APK (`apks/ShareAudio.apk`) that is universally compatible with smartphones, tablets and Android TVs.
+  * Eliminated the dual-APK output (`app-debug.apk` + `app-debug-tv.apk`). A single `ShareAudio.apk` is now generated with v1+v2+v3 signatures.
   * Release signing now falls back to the project's `debug.keystore` when production keystore environment variables are not set, enabling seamless local release builds.
 * **Removed Debug Package Identity:**
-  * Removed `applicationIdSuffix = ".debug"` and `versionNameSuffix = "-debug"` from the debug build type. The package name is now always `com.sevenleo.shareaudiolite` regardless of build variant.
+  * Removed `applicationIdSuffix = ".debug"` and `versionNameSuffix = "-debug"` from the debug build type. The package name is now always `com.sevenleo.shareaudio` regardless of build variant.
 
 ### 🐛 Android TV Compatibility Fixes
 * **Eliminated `android:debuggable="true"` Flag:**
@@ -41,15 +43,15 @@ This file records the history of changes, improvements, optimizations, and bug f
 ## [v1.5.2] - 2026-07-08 (Resolve Sideloading Parse Error on Android TV)
 ### 🐛 Bug Fixes & Sideloading Compatibility
 * **Disabled testOnly Flag:**
-  * Added `android.injected.testOnly=false` to [gradle.properties](file:///d:/GITHUB/ShareAudioLite/gradle.properties) to prevent the Android Gradle Plugin from injecting `android:testOnly="true"` in the debug APK. This allows the APK to be sideloaded directly on the Android TV using standard on-device Package Installers without requiring `adb install -t`.
+  * Added `android.injected.testOnly=false` to [gradle.properties](../gradle.properties) to prevent the Android Gradle Plugin from injecting `android:testOnly="true"` in the debug APK. This allows the APK to be sideloaded directly on the Android TV using standard on-device Package Installers without requiring `adb install -t`.
 * **Enabled Native Library Extraction:**
-  * Added `android:extractNativeLibs="true"` to the application tag in [AndroidManifest.xml](file:///d:/GITHUB/ShareAudioLite/app/src/main/AndroidManifest.xml) to guarantee native libraries are extracted at install time, avoiding runtime/installation loading issues on TV devices.
+  * Added `android:extractNativeLibs="true"` to the application tag in [AndroidManifest.xml](../app/src/main/AndroidManifest.xml) to guarantee native libraries are extracted at install time, avoiding runtime/installation loading issues on TV devices.
 
 ## [v1.5.1] - 2026-07-08 (Fix Android TV OS 14 Installation Parse Error)
 ### 🐛 Bug Fixes & Compatibility
 * **Android TV OS 14 Support:**
-  * Downgraded `compileSdk` from `36` (Android 16 preview) to `34` (Android 14 stable) in [build.gradle.kts](file:///d:/GITHUB/ShareAudioLite/app/build.gradle.kts).
-  * Downgraded `coreKtx` to `1.13.1` and `activityCompose` to `1.9.3` in [libs.versions.toml](file:///d:/GITHUB/ShareAudioLite/gradle/libs.versions.toml) to support `compileSdk = 34`.
+  * Downgraded `compileSdk` from `36` (Android 16 preview) to `34` (Android 14 stable) in [build.gradle.kts](../app/build.gradle.kts).
+  * Downgraded `coreKtx` to `1.13.1` and `activityCompose` to `1.9.3` in [libs.versions.toml](../gradle/libs.versions.toml) to support `compileSdk = 34`.
   * This resolves XML/resource parsing failures ("Ocorreu um problema ao analisar o pacote") on Android TV OS 14 devices caused by compiling against developer preview SDK resources.
 
 ## [v1.5.0] - 2026-07-07 (Resilient Reconnection Loop & Branding Update)
@@ -64,7 +66,7 @@ This file records the history of changes, improvements, optimizations, and bug f
 
 ### 🏷️ Package Identity & Brand Customization
 * **Application ID Customization:**
-  * Updated the default package name (Application ID) to `com.sevenleo.shareaudiolite` across build configurations.
+  * Updated the default package name (Application ID) to `com.sevenleo.shareaudio` across build configurations.
 
 ---
 
@@ -128,7 +130,7 @@ This file records the history of changes, improvements, optimizations, and bug f
 * **Reintroduced Quality Mode (Opus Codec):**
   * Re-integrated the native Android `MediaCodec` pipeline for Opus audio compression at 128kbps, maximizing sound quality while reducing network bandwidth.
 * **Official Documentation:**
-  * Established the `/docs` path housing `README.md`, `CHANGELOG.md`, and `DESIGN.md`.
+  * Established the `/docs` path. The former design notes are now incorporated into `README.md` instead of being kept as a separate design document.
 
 ### ⚡ Optimizations
 * **Adaptive Jitter Buffer Engine:**

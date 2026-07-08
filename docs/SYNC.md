@@ -1,14 +1,14 @@
 # 📡 Guia Técnico de Conexão e Sincronização (SYNC.md)
 
-Este documento detalha o funcionamento da conexão, do pareamento e da desconexão entre os dispositivos no **ShareAudioLite**, além de indicar como localizar e customizar esses parâmetros para estudos ou testes futuros.
+Este documento detalha o funcionamento da conexão, do pareamento e da desconexão entre os dispositivos no **ShareAudio**, além de indicar como localizar e customizar esses parâmetros para estudos ou testes futuros.
 
-Toda a lógica e os parâmetros de rede foram centralizados na classe isolada **[`NetworkSyncManager.kt`](file:///d:/GITHUB/ShareAudioLite/app/src/main/java/com/example/NetworkSyncManager.kt)**.
+Toda a lógica e os parâmetros de rede foram centralizados na classe isolada **[`NetworkSyncManager.kt`](../app/src/main/java/com/sevenleo/shareaudio/NetworkSyncManager.kt)**.
 
 ---
 
 ## 🛠️ 1. Localização dos Parâmetros no Código
 
-Para alterar qualquer parâmetro de sincronização ou pareamento, modifique as constantes no arquivo **[`NetworkSyncManager.kt`](file:///d:/GITHUB/ShareAudioLite/app/src/main/java/com/example/NetworkSyncManager.kt)**:
+Para alterar qualquer parâmetro de sincronização ou pareamento, modifique as constantes no arquivo **[`NetworkSyncManager.kt`](../app/src/main/java/com/sevenleo/shareaudio/NetworkSyncManager.kt)**:
 
 | Constante | Valor Padrão | Descrição |
 | :--- | :--- | :--- |
@@ -59,7 +59,7 @@ O receptor inicia uma segunda conexão HTTP à rota `http://<IP>:8080/stream`:
 
 ## 💾 3. Detalhes do Cabeçalho Binário `SAL1`
 
-Para clientes nativos silenciados (Desktop em C++ nativo conectando sem requisição HTTP), o pareamento é binário direto:
+Para clientes nativos silenciados (incluindo o Desktop em C++ nativo mantido em outro repositório e conectado sem requisição HTTP), o pareamento é binário direto:
 1. O transmissor aceita a conexão e, após 150ms de silêncio do cliente, envia o cabeçalho binário `SAL1` de 16 bytes:
    * **Bytes 0-3:** Magic Bytes `"SAL1"`
    * **Byte 4:** Versão do Protocolo (`1`)
@@ -67,7 +67,7 @@ Para clientes nativos silenciados (Desktop em C++ nativo conectando sem requisi�
    * **Byte 6:** Codec (`1 = PCM`, `2 = Opus`)
    * **Byte 7:** Canais (`2` estéreo)
    * **Byte 8:** Bytes por amostra (`2` para 16-bit)
-   * **Bytes 9-10:** Tamanho do pacote (Big-Endian uint16, ex: `1024` ou `2048`)
+   * **Bytes 9-10:** Tamanho do pacote (Big-Endian uint16: `2048` Balanced, `1024` Ultrafast, `4096` Quality/Opus)
    * **Byte 11:** Reservado (`0`)
    * **Bytes 12-15:** Taxa de amostragem (Big-Endian uint32, fixado em `48000`)
 2. O receptor valida o cabeçalho com `NetworkSyncManager.validateSal1Header` e passa a consumir a stream nativa.

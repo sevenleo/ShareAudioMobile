@@ -1,9 +1,9 @@
-# ShareAudioLite - Documentação Unificada
-## (Manual do Desenvolvedor, Design & Sincronização)
+# ShareAudio - Documentação Unificada
+## (Manual do Desenvolvedor, Arquitetura, UI & Sincronização)
 
-O **ShareAudioLite** é uma solução de alta performance em Kotlin para Android projetada para capturar o áudio interno do sistema (músicas, jogos, vídeos) e transmiti-lo em tempo real, com latência ultra-baixa, para qualquer dispositivo (navegador web ou outro aplicativo receptor nativo) conectado na mesma rede Wi-Fi local.
+O **ShareAudio** é uma solução de alta performance em Kotlin para Android projetada para capturar o áudio interno do sistema (músicas, jogos, vídeos) e transmiti-lo em tempo real, com latência ultra-baixa, para qualquer dispositivo (navegador web ou outro aplicativo receptor nativo) conectado na mesma rede Wi-Fi local.
 
-Este documento unifica e consolida o **Manual de Arquitetura**, as **Decisões de Design**, e o **Plano de Sincronização Cross-Platform** com o cliente Desktop (C++20).
+Este documento unifica e consolida o **Manual de Arquitetura**, as **decisões de UI/design** incorporadas anteriormente em documentação separada, e o **Plano de Sincronização Cross-Platform** com o cliente Desktop (C++20).
 
 ---
 
@@ -195,7 +195,7 @@ Sempre que um receptor nativo (TCP bruto) conecta, o servidor transmite o seguin
 | `6` | **Codec** | `uint8_t` | `1` = PCM Linear, `2` = Opus Comprimido |
 | `7` | **Canais** | `uint8_t` | `0x02` (Estéreo) |
 | `8` | **Bytes por Amostra** | `uint8_t` | `0x02` (16-bit) |
-| `9 - 10` | **Tamanho do Bloco** | `uint16_t` | **Big-Endian**. Tamanho em bytes (ex: `2048` ou `1024`). `0` em modo Opus. |
+| `9 - 10` | **Tamanho do Bloco** | `uint16_t` | **Big-Endian**. Tamanho em bytes (`2048` Balanced, `1024` Ultrafast, `4096` Quality/Opus como tamanho máximo de pacote). |
 | `11` | **Reservado** | `uint8_t` | `0x00` |
 | `12 - 15` | **Taxa de Amostragem**| `uint32_t` | **Big-Endian**. Fixado em `48000` (`0x0000BB80`) |
 
@@ -205,7 +205,7 @@ O fluxo de dados de áudio segue imediatamente o cabeçalho. Em modo Opus, cada 
 
 ## 📡 5. Funcionamento Detalhado do Receptor (Receiver / Client)
 
-O aplicativo do ShareAudioLite também atua como um receptor nativo de alta performance no Android (`AudioReceiverService`) ou via cliente Web HTML5.
+O aplicativo do ShareAudio também atua como um receptor nativo de alta performance no Android (`AudioReceiverService`) ou via cliente Web HTML5.
 
 ### 1. Prevenção de Loopback de Rede (`isLocalIpAddress`)
 Para evitar que o usuário conecte o receptor ao transmissor ativo no próprio dispositivo (gerando microfonia extrema e picos destrutivos de CPU), o aplicativo valida o IP inserido:
@@ -302,7 +302,7 @@ Tanto o aplicativo Android quanto a interface web compartilham de um design mode
 
 ## 📅 8. Plano de Sincronização Cross-Platform (Desktop C++)
 
-Para unificar o protocolo entre a versão Android e a versão Desktop escrita em **C++20** (utilizando bibliotecas de rede assíncronas como a **Asio**), o desenvolvimento foi dividido em fases organizadas de compatibilidade simétrica:
+O código da versão Desktop escrita em **C++20** fica em outro repositório, mas este projeto mantém a especificação compartilhada porque ambos dependem dos mesmos contratos de sincronização, pareamento e protocolo `SAL1`. Para unificar o protocolo entre a versão Android e a versão Desktop (utilizando bibliotecas de rede assíncronas como a **Asio**), o desenvolvimento foi dividido em fases organizadas de compatibilidade simétrica:
 
 ### Cronograma de Implementação:
 

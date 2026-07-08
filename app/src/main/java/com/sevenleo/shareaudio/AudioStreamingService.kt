@@ -1,4 +1,4 @@
-package com.example
+package com.sevenleo.shareaudio
 
 import android.app.*
 import android.content.Context
@@ -34,9 +34,9 @@ class AudioStreamingService : Service() {
         private const val CHANNEL_ID = "share_audio_lan_channel"
         private const val NOTIFICATION_ID = 1047
 
-        const val ACTION_START = "com.example.action.START"
-        const val ACTION_STOP = "com.example.action.STOP"
-        const val ACTION_RESTART_PIPELINE = "com.example.action.RESTART_PIPELINE"
+        const val ACTION_START = "com.sevenleo.shareaudio.action.START"
+        const val ACTION_STOP = "com.sevenleo.shareaudio.action.STOP"
+        const val ACTION_RESTART_PIPELINE = "com.sevenleo.shareaudio.action.RESTART_PIPELINE"
 
         const val EXTRA_RESULT_CODE = "extra_result_code"
         const val EXTRA_RESULT_DATA = "extra_result_data"
@@ -186,7 +186,7 @@ class AudioStreamingService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "ShareAudioLite Stream",
+                "ShareAudio Stream",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
                 description = "Transmitting device audio over LAN"
@@ -211,7 +211,7 @@ class AudioStreamingService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("ShareAudioLite")
+            .setContentTitle("ShareAudio")
             .setContentText(contentText)
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentIntent(pendingIntent)
@@ -726,7 +726,7 @@ class AudioStreamingService : Service() {
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>ShareAudioLite - Receiver Client</title>
+    <title>ShareAudio - Receiver Client</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <!-- Google Fonts: Inter -->
@@ -928,7 +928,7 @@ class AudioStreamingService : Service() {
                     </defs>
                     <path d="M12 9v6m-3-4v2m-3-3v4m-3-3v2m12-7v12m3-8v4m3-3v2" stroke="url(#a)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                <span class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed-dim">ShareAudioLite</span>
+                <span class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed-dim">ShareAudio</span>
             </div>
             <button aria-label="Toggle Theme" class="p-2 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-container-highest rounded-full transition-colors active:scale-95 duration-150" onclick="toggleTheme()">
                 <span class="material-symbols-outlined" id="theme-icon">dark_mode</span>
@@ -1023,7 +1023,7 @@ class AudioStreamingService : Service() {
             <span class="text-outline-variant">•</span>
             <a class="hover:text-primary transition-colors" href="#">Help</a>
         </div>
-        <p class="font-bold opacity-80">© 2024 ShareAudioLite • Open Source</p>
+        <p class="font-bold opacity-80">© 2024 ShareAudio • Open Source</p>
     </footer>
 
     <!-- Bottom Navigation (Contextual) -->

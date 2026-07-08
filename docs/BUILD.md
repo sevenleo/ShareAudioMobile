@@ -1,6 +1,6 @@
 # Como Compilar o Projeto (BUILD.md)
 
-Este guia explica como compilar o código-fonte do **ShareAudioLite** localmente no Windows utilizando o script de automação **`build.bat`**. 
+Este guia explica como compilar o código-fonte do **ShareAudio** localmente no Windows utilizando o script de automação **`build.bat`**. 
 
 O processo está configurado para gerar APKs **altamente otimizados (tamanho reduzido de ~52.7 MB para ~5.3 MB)** através de minificação de código (R8) e divisão por arquitetura (ABI Splits).
 
@@ -51,11 +51,11 @@ Após a conclusão da compilação de **Release**, todos os APKs otimizados ser�
 
 | Arquivo | Descrição / Arquitetura | Tamanho Médio |
 | :--- | :--- | :---: |
-| **`ShareAudioLite-universal.apk`** | Compatível com todos os aparelhos (Fallback universal). | **~5.33 MB** |
-| **`ShareAudioLite-arm64-v8a.apk`** | Otimizado para processadores ARM 64-bit modernos (celulares e TVs). | **~5.31 MB** |
-| **`ShareAudioLite-armeabi-v7a.apk`** | Otimizado para processadores ARM 32-bit (TVs mais antigas). | **~5.31 MB** |
-| **`ShareAudioLite-x86.apk`** | Otimizado para emuladores e dispositivos Intel 32-bit. | **~5.31 MB** |
-| **`ShareAudioLite-x86_64.apk`** | Otimizado para emuladores e dispositivos Intel 64-bit. | **~5.31 MB** |
+| **`ShareAudio-universal.apk`** | Compatível com todos os aparelhos (Fallback universal). | **~5.33 MB** |
+| **`ShareAudio-arm64-v8a.apk`** | Otimizado para processadores ARM 64-bit modernos (celulares e TVs). | **~5.31 MB** |
+| **`ShareAudio-armeabi-v7a.apk`** | Otimizado para processadores ARM 32-bit (TVs mais antigas). | **~5.31 MB** |
+| **`ShareAudio-x86.apk`** | Otimizado para emuladores e dispositivos Intel 32-bit. | **~5.31 MB** |
+| **`ShareAudio-x86_64.apk`** | Otimizado para emuladores e dispositivos Intel 64-bit. | **~5.31 MB** |
 
 > [!TIP]
 > Para economizar o máximo de espaço na sua Android TV, instale a versão específica da arquitetura do seu processador (geralmente `arm64-v8a` ou `armeabi-v7a`).

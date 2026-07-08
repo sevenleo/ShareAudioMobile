@@ -1,4 +1,4 @@
-package com.example
+package com.sevenleo.shareaudio
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -35,9 +35,9 @@ class AudioReceiverService : Service() {
         private const val CHANNEL_ID = "share_audio_receiver_channel"
         private const val NOTIFICATION_ID = 1048
 
-        const val ACTION_START = "com.example.receiver.action.START"
-        const val ACTION_STOP = "com.example.receiver.action.STOP"
-        const val EXTRA_IP = "com.example.receiver.extra.IP"
+        const val ACTION_START = "com.sevenleo.shareaudio.receiver.action.START"
+        const val ACTION_STOP = "com.sevenleo.shareaudio.receiver.action.STOP"
+        const val EXTRA_IP = "com.sevenleo.shareaudio.receiver.extra.IP"
 
         sealed class State {
             object Stopped : State()
@@ -381,7 +381,7 @@ class AudioReceiverService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("ShareAudioLite Receiver")
+            .setContentTitle("ShareAudio Receiver")
             .setContentText(contentText)
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentIntent(pendingIntent)
@@ -394,7 +394,7 @@ class AudioReceiverService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "ShareAudioLite Receiver",
+                "ShareAudio Receiver",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
                 description = "Receiving audio stream over LAN"

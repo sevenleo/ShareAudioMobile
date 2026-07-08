@@ -1,4 +1,4 @@
-package com.example
+package com.sevenleo.shareaudio
 
 import org.junit.Assert.*
 import org.junit.Test
@@ -6,8 +6,7 @@ import org.junit.Test
 class ExampleUnitTest {
     @Test
     fun testBuildSal1HeaderQuality() {
-        val service = AudioStreamingService()
-        val header = service.buildSal1Header("quality")
+        val header = NetworkSyncManager.buildSal1Header("quality")
         
         // Expected bytes in hex: 53 41 4C 31 01 03 02 02 02 10 00 00 00 00 BB 80
         val expected = byteArrayOf(
