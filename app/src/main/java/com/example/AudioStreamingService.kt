@@ -350,6 +350,8 @@ class AudioStreamingService : Service() {
                                 HTTP/1.1 200 OK
                                 Content-Type: application/octet-stream
                                 Connection: keep-alive
+                                Cache-Control: no-cache, no-store, must-revalidate
+                                Pragma: no-cache
                                 Access-Control-Allow-Origin: *
                             """.trimIndent().replace("\r\n", "\n").replace("\n", "\r\n") + "\r\n\r\n"
                             out.write(headers.toByteArray(Charsets.UTF_8))
@@ -426,7 +428,7 @@ class AudioStreamingService : Service() {
         }
     }
 
-    private fun buildSal1Header(mode: String): ByteArray {
+    internal fun buildSal1Header(mode: String): ByteArray {
         val header = ByteArray(16)
         // Magic: "SAL1"
         header[0] = 'S'.code.toByte()
@@ -453,7 +455,7 @@ class AudioStreamingService : Service() {
         val packetSize = when (mode) {
             "balanced" -> 2048
             "ultrafast" -> 1024
-            else -> 0
+            else -> 4096
         }
         header[9] = ((packetSize shr 8) and 0xFF).toByte()
         header[10] = (packetSize and 0xFF).toByte()
@@ -557,14 +559,26 @@ class AudioStreamingService : Service() {
                     else -> 4096
                 }
                 val pcmBuffer = ByteArray(chunkSize)
+                val accumulator = java.io.ByteArrayOutputStream()
+                
                 while (isStreaming) {
                     val record = audioRecord ?: break
                     val bytesRead = record.read(pcmBuffer, 0, pcmBuffer.size)
                     if (bytesRead > 0) {
-                        val pcmChunk = pcmBuffer.copyOf(bytesRead)
                         if (mode == "quality") {
-                            feedEncoder(pcmChunk, bytesRead)
+                            accumulator.write(pcmBuffer, 0, bytesRead)
+                            while (accumulator.size() >= 3840) {
+                                val accumulatedBytes = accumulator.toByteArray()
+                                val frameToFeed = accumulatedBytes.copyOfRange(0, 3840)
+                                feedEncoder(frameToFeed, 3840)
+                                
+                                accumulator.reset()
+                                if (accumulatedBytes.size > 3840) {
+                                    accumulator.write(accumulatedBytes, 3840, accumulatedBytes.size - 3840)
+                                }
+                            }
                         } else {
+                            val pcmChunk = pcmBuffer.copyOf(bytesRead)
                             broadcastPcmPacket(pcmChunk)
                         }
                     } else if (bytesRead < 0) {
@@ -582,6 +596,7 @@ class AudioStreamingService : Service() {
             serviceScope.launch(Dispatchers.IO) {
                 try {
                     val bufferInfo = MediaCodec.BufferInfo()
+                    var opusFrameCount = 0
                     while (isStreaming) {
                         val codec = mediaCodec ?: break
                         try {
@@ -590,10 +605,18 @@ class AudioStreamingService : Service() {
                                 val outputBuffer = codec.getOutputBuffer(outputBufferId)
                                 if (outputBuffer != null && bufferInfo.size > 0) {
                                     val isConfig = (bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0
-                                    if (!isConfig) {
+                                    if (isConfig) {
+                                        Log.i(TAG, "OPUS_CONFIG_LOG: Skipping configuration buffer (BUFFER_FLAG_CODEC_CONFIG) of size ${bufferInfo.size} bytes")
+                                    } else {
                                         val opusPacket = ByteArray(bufferInfo.size)
                                         outputBuffer.position(bufferInfo.offset)
                                         outputBuffer.get(opusPacket)
+
+                                        if (opusFrameCount < 5) {
+                                            val first8Bytes = opusPacket.take(8).joinToString(" ") { String.format("%02X", it) }
+                                            Log.i(TAG, "OPUS_FRAME_LOG: Frame #${opusFrameCount + 1}, size=${opusPacket.size} bytes, first 8 bytes=[$first8Bytes]")
+                                            opusFrameCount++
+                                        }
 
                                         broadcastPacket(opusPacket)
                                     }
@@ -614,25 +637,21 @@ class AudioStreamingService : Service() {
     private fun feedEncoder(data: ByteArray, length: Int) {
         val codec = mediaCodec ?: return
         try {
-            var offset = 0
-            while (offset < length) {
-                val inputBufferId = codec.dequeueInputBuffer(10000L) // 10ms timeout
-                if (inputBufferId >= 0) {
-                    val inputBuffer = codec.getInputBuffer(inputBufferId)
-                    if (inputBuffer != null) {
-                        inputBuffer.clear()
-                        val bytesToPut = minOf(length - offset, inputBuffer.remaining())
-                        inputBuffer.put(data, offset, bytesToPut)
+            val inputBufferId = codec.dequeueInputBuffer(10000L) // 10ms timeout
+            if (inputBufferId >= 0) {
+                val inputBuffer = codec.getInputBuffer(inputBufferId)
+                if (inputBuffer != null) {
+                    inputBuffer.clear()
+                    if (inputBuffer.remaining() >= length) {
+                        inputBuffer.put(data, 0, length)
                         val presentationTimeUs = System.nanoTime() / 1000L
-                        codec.queueInputBuffer(inputBufferId, 0, bytesToPut, presentationTimeUs, 0)
-                        offset += bytesToPut
+                        codec.queueInputBuffer(inputBufferId, 0, length, presentationTimeUs, 0)
                     } else {
-                        break
+                        Log.e(TAG, "Encoder input buffer too small! remaining: ${inputBuffer.remaining()}, expected: $length")
                     }
-                } else {
-                    Log.w(TAG, "No input buffer available, skipping remaining pcm data")
-                    break
                 }
+            } else {
+                Log.w(TAG, "No input buffer available, skipping frame of size $length")
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error feeding encoder", e)

@@ -36,9 +36,11 @@ O aplicativo oferece **3 modos de transmissão** finamente ajustados para equili
 * **Taxa de Bits (Bitrate):** `128.000 bps` (128 kbps) com Taxa de Bits Constante (CBR).
 * **Complexidade do Codec:** Configurada em nível `5` (perfeito equilíbrio entre qualidade, baixa latência e consumo mínimo de bateria).
 * **Taxa de Amostragem & Canais:** 48.000 Hz, Estéreo (2 canais), PCM Linear de 16-bits.
-* **Tamanho do Bloco de Captura (Chunk Size):** `4096 bytes` de PCM bruto (~21.3ms de áudio) alimentados continuamente no codificador.
+* **Tamanho do Bloco do Codificador:** `3840 bytes` de PCM bruto (exatamente 960 amostras estéreo, equivalendo a 20ms de áudio) alimentados de forma acumulada e constante no codificador.
+* **Regra de Descarte de Metadados (CRITICAL):** Sinais do tipo `BUFFER_FLAG_CODEC_CONFIG` contendo cabeçalhos como `OpusHead`, `OpusTags` ou `CSD` são imediatamente filtrados e descartados na origem, de modo a enviar somente frames comprimidos de áudio puro aos receptores.
 * **Estrutura de Rede:** Envio de pacotes estruturados via TCP composto por:
   $$\text{[Cabeçalho de 2 Bytes (Big-Endian representando tamanho do frame)]} + \text{[Frame Opus Comprimido]}$$
+* **Regra de Sobreposição no Receptor:** Se o cliente encontrar `"codec": "opus"` no JSON `/info`, ele **deve** ignorar quaisquer tamanhos de chunk informados e forçar sua decodificação inteiramente para o pipeline Opus Quality de pacotes emoldurados de 20ms.
 * **Buffer do Receptor Web:** ~15ms (latência total fim-a-fim de ~40ms).
 * **Caso de Uso:** Audição de música em alta fidelidade, filmes e transmissões onde a integridade acústica e a estabilidade de rede são prioritárias.
 

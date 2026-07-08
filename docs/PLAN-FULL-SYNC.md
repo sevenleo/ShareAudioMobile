@@ -94,10 +94,12 @@ Para que as alterações ocorram sem que os aplicativos atuais deixem de funcion
   * O cliente desktop tentará por padrão conectar de forma silenciosa (aguardando o cabeçalho `SAL1` após 150ms).
   * Opcionalmente, pode tentar enviar requisições HTTP para obter os dados de `/info` caso queira suportar servidores HTTP puros.
 
-### Fase C: Validação de Formato do Codec Opus
+### Fase C: Validação de Formato do Codec Opus e Configuração
 * **Unificação Completa do Frame:**
-  * O codificador e decodificador Opus do Android já está configurado para comprimir frames PCM de 20ms (960 amostras/canal) a 48kHz, gerando blocos comprimidos prefixados por 2 bytes Big-Endian indicando o tamanho do payload.
-  * O transmissor e receptor de Desktop usarão exatamente esse mesmo alinhamento de 20ms e prefixo de tamanho de 2 bytes (Big-Endian `uint16_t`) para transmissão.
+  * O codificador e decodificador Opus do Android está configurado para comprimir frames PCM de 20ms (960 amostras por canal, estéreo, totalizando exatamente `3840` bytes por bloco PCM), gerando blocos comprimidos prefixados por 2 bytes Big-Endian indicando o tamanho do payload.
+  * O transmissor de Desktop e o transmissor Mobile devem **descartar imediatamente quaisquer pacotes com flag `BUFFER_FLAG_CODEC_CONFIG`** (como OpusHead/OpusTags), garantindo que apenas payloads de áudio reais emoldurados por tamanho de 2 bytes (Big-Endian `uint16_t`) sejam transmitidos.
+  * **Regra de Sobrescrita do Codec:** Se o cliente ler `/info` e o campo `"codec"` retornar `"opus"`, ele deve configurar sua pipeline para o decodificador Opus no modo Quality, desconsiderando se o `"chunkSize"` retornar qualquer valor de PCM (como `4096`).
+  * O transmissor e receptor de Desktop usarão exatamente esse mesmo alinhamento de 20ms e prefixo de tamanho de 2 bytes para transmissão.
 
 ---
 
