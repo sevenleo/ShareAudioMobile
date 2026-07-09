@@ -22,7 +22,7 @@ O sistema é desacoplado em três frentes principais operando de forma assíncro
 [Áudio Interno do Sistema]
           │ (Android Loopback API)
           ▼
-[AudioRecord Capture] ────► [Codificador MediaCodec Opus (Quality Mode)]
+[AudioRecord Capture] ────► [Codificador MediaCodec Opus (Efficient Mode)]
           │                                        │
           ▼ (PCM Bruto)                            ▼ (Pacotes Opus)
  ┌────────────────────────────────────────────────────────┐
@@ -47,7 +47,7 @@ O sistema é desacoplado em três frentes principais operando de forma assíncro
 
 O aplicativo oferece **3 modos de transmissão** finamente ajustados para equilibrar latência, largura de banda e resiliência de rede:
 
-### 1. 🎨 Quality Mode (Opus Codec)
+### 1. 🎨 Efficient Mode (Opus Codec)
 * **Tecnologia de Compressão:** Codificação ativa usando o codec **Opus** via `MediaCodec` nativo do Android.
 * **Taxa de Bits (Bitrate):** `128.000 bps` (128 kbps) com Taxa de Bits Constante (CBR).
 * **Complexidade do Codec:** Configurada em nível `5` (perfeito equilíbrio entre qualidade, baixa latência e consumo mínimo de bateria).
@@ -56,7 +56,7 @@ O aplicativo oferece **3 modos de transmissão** finamente ajustados para equili
 * **Regra de Descarte de Metadados (CRITICAL):** Sinais do tipo `BUFFER_FLAG_CODEC_CONFIG` contendo cabeçalhos como `OpusHead`, `OpusTags` ou `CSD` são imediatamente filtrados e descartados na origem, de modo a enviar somente frames comprimidos de áudio puro aos receptores.
 * **Estrutura de Rede:** Envio de pacotes estruturados via TCP composto por:
   $$\text{[Cabeçalho de 2 Bytes (Big-Endian representando tamanho do frame)]} + \text{[Frame Opus Comprimido]}$$
-* **Regra de Sobreposição no Receptor:** Se o cliente encontrar `"codec": "opus"` no JSON `/info`, ele **deve** ignorar quaisquer tamanhos de chunk informados e forçar sua decodificação inteiramente para o pipeline Opus Quality de pacotes emoldurados de 20ms.
+* **Regra de Sobreposição no Receptor:** Se o cliente encontrar `"codec": "opus"` no JSON `/info`, ele **deve** ignorar quaisquer tamanhos de chunk informados e forçar sua decodificação inteiramente para o pipeline Opus Efficient de pacotes emoldurados de 20ms.
 * **Buffer do Receptor Web:** ~15ms (latência total fim-a-fim de ~40ms).
 * **Caso de Uso:** Audição de música em alta fidelidade, filmes e transmissões onde a integridade acústica e a estabilidade de rede são prioritárias.
 
@@ -68,7 +68,7 @@ O aplicativo oferece **3 modos de transmissão** finamente ajustados para equili
 * **Buffer do Receptor Web:** ~10ms (latência total fim-a-fim de ~20ms).
 * **Caso de Uso:** O ponto ideal de equilíbrio. Oferece latência perceptivelmente menor sem os estalos ou interrupções comuns em transmissões instáveis.
 
-### 3. ⚡ Ultrafast Mode (PCM Direto Micro-Buffer)
+### 3. ⚡ Fast Mode (PCM Direto Micro-Buffer)
 * **Tecnologia:** PCM Linear bruto sem processamento intermediário e com micro-agrupamento de buffers de baixíssima dimensão.
 * **Taxa de Amostragem & Canais:** 48.000 Hz, Estéreo (2 canais).
 * **Tamanho do Bloco de Captura (Chunk Size):** `1024 bytes` (~5.3ms de áudio).
@@ -78,7 +78,7 @@ O aplicativo oferece **3 modos de transmissão** finamente ajustados para equili
 
 ### Resumo Comparativo de Parâmetros:
 
-| Parâmetro / Modo | 🎨 Quality Mode | ⚖️ Balanced Mode | ⚡ Ultrafast Mode |
+| Parâmetro / Modo | 🎨 Efficient Mode | ⚖️ Balanced Mode | ⚡ Fast Mode |
 | :--- | :---: | :---: | :---: |
 | **Codec Utilizado** | Opus (Comprimido) | PCM (Não comprimido) | PCM (Não comprimido) |
 | **Taxa de Amostragem**| 48.000 Hz (Estéreo) | 48.000 Hz (Estéreo) | 48.000 Hz (Estéreo) |
@@ -159,6 +159,7 @@ Connection: close
   "sampleRate": 48000,
   "channels": 2,
   "codec": "opus",
+  "audioMode": "efficient",
   "bitrate": 128000,
   "chunkSize": 4096
 }
@@ -191,11 +192,11 @@ Sempre que um receptor nativo (TCP bruto) conecta, o servidor transmite o seguin
 | :--- | :--- | :--- | :--- |
 | `0 - 3` | **Magic** | `char[4]` | `0x53 0x41 0x4C 0x31` (`"SAL1"`) |
 | `4` | **Versão** | `uint8_t` | `0x01` |
-| `5` | **Modo de Áudio** | `uint8_t` | `1` = Balanced, `2` = Ultrafast, `3` = Quality |
+| `5` | **Modo de Áudio** | `uint8_t` | `1` = Balanced, `2` = Fast, `3` = Efficient |
 | `6` | **Codec** | `uint8_t` | `1` = PCM Linear, `2` = Opus Comprimido |
 | `7` | **Canais** | `uint8_t` | `0x02` (Estéreo) |
 | `8` | **Bytes por Amostra** | `uint8_t` | `0x02` (16-bit) |
-| `9 - 10` | **Tamanho do Bloco** | `uint16_t` | **Big-Endian**. Tamanho em bytes (`2048` Balanced, `1024` Ultrafast, `4096` Quality/Opus como tamanho máximo de pacote). |
+| `9 - 10` | **Tamanho do Bloco** | `uint16_t` | **Big-Endian**. Tamanho em bytes (`2048` Balanced, `1024` Fast, `4096` Efficient/Opus como tamanho máximo de pacote). |
 | `11` | **Reservado** | `uint8_t` | `0x00` |
 | `12 - 15` | **Taxa de Amostragem**| `uint32_t` | **Big-Endian**. Fixado em `48000` (`0x0000BB80`) |
 
@@ -266,12 +267,12 @@ $$\text{if } (\text{nextPlayTime} - \text{currentTime} > \text{dropThreshold})$$
 Se a condição for verdadeira, o bloco de áudio é **descartado imediatamente** (silenciosamente), trazendo o fluxo de reprodução de volta ao tempo real instantaneamente.
 
 **Valores das Constantes por Modo:**
-* **🎨 Quality Mode**: `latencyTarget = 15ms` (0.015s), `dropThreshold = 100ms` (0.100s).
+* **🎨 Efficient Mode**: `latencyTarget = 15ms` (0.015s), `dropThreshold = 100ms` (0.100s).
 * **⚖️ Balanced Mode**: `latencyTarget = 10ms` (0.010s), `dropThreshold = 45ms` (0.045s).
-* **⚡ Ultrafast Mode**: `latencyTarget = 3ms` (0.003s), `dropThreshold = 20ms` (0.020s).
+* **⚡ Fast Mode**: `latencyTarget = 3ms` (0.003s), `dropThreshold = 20ms` (0.020s).
 
 #### B. Decodificação WebCodecs Opus
-No modo Quality, a página web inicializa o decodificador nativo de navegadores modernizados (`AudioDecoder` da WebCodecs API) configurado com o mesmo cabeçalho de inicialização de 19 bytes (`opusHead` / `csd-0`). Isso redireciona o processamento dos frames compactados de Opus diretamente para o decodificador nativo do sistema operacional, dispensando o uso de WebAssembly e reduzindo o consumo de energia.
+No modo Efficient, a página web inicializa o decodificador nativo de navegadores modernizados (`AudioDecoder` da WebCodecs API) configurado com o mesmo cabeçalho de inicialização de 19 bytes (`opusHead` / `csd-0`). Isso redireciona o processamento dos frames compactados de Opus diretamente para o decodificador nativo do sistema operacional, dispensando o uso de WebAssembly e reduzindo o consumo de energia.
 
 ---
 

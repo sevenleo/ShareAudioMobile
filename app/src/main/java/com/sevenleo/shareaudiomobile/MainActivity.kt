@@ -1131,7 +1131,7 @@ fun QrCodeCard(
 }
 
 data class AudioModeOption(
-    val id: String,
+    val mode: AudioMode,
     val title: String,
     val description: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector
@@ -1143,15 +1143,7 @@ fun SettingsScreen() {
     val sharedPreferences = remember { context.getSharedPreferences("app_settings", Context.MODE_PRIVATE) }
     
     val initialMode = remember {
-        val mode = sharedPreferences.getString("audio_mode", null)
-        if (mode != null) {
-            mode
-        } else {
-            val wasUltrafast = sharedPreferences.getBoolean("ultrafast_mode", false)
-            val computed = if (wasUltrafast) "ultrafast" else "quality"
-            sharedPreferences.edit().putString("audio_mode", computed).apply()
-            computed
-        }
+        AudioMode.readStoredOrDefault(sharedPreferences)
     }
     
     var selectedMode by remember { mutableStateOf(initialMode) }
@@ -1159,21 +1151,21 @@ fun SettingsScreen() {
 
     val options = listOf(
         AudioModeOption(
-            id = "quality",
-            title = "Quality Mode",
-            description = "Maximum quality using high-fidelity Opus audio compression (128kbps). Ideal for music with standard delay (~15ms).",
+            mode = AudioMode.EFFICIENT,
+            title = "Efficient Mode",
+            description = "Network-efficient Opus compression at 128 kbps. Ideal for music and stable LAN listening with standard delay (~15ms).",
             icon = Icons.Default.MusicNote
         ),
         AudioModeOption(
-            id = "balanced",
+            mode = AudioMode.BALANCED,
             title = "Balanced Mode",
             description = "Perfect balance. Lossless PCM transmission with medium buffer size. Low delay (~10ms) and stable audio.",
             icon = Icons.Default.GraphicEq
         ),
         AudioModeOption(
-            id = "ultrafast",
-            title = "Ultrafast Mode",
-            description = "Absolute minimum delay (~3ms). Direct PCM transmission with micro buffer. May experience minor crackles on unstable Wi-Fi connections.",
+            mode = AudioMode.FAST,
+            title = "Fast Mode",
+            description = "Lowest-latency PCM transmission (~3ms) with a micro buffer. May experience minor crackles on unstable Wi-Fi connections.",
             icon = Icons.Default.Speed
         )
     )
@@ -1195,14 +1187,14 @@ fun SettingsScreen() {
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    text = "Latency & Quality Mode",
+                    text = "Audio Mode",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(vertical = 4.dp)
                 )
 
                 options.forEach { option ->
-                    val isSelected = selectedMode == option.id
+                    val isSelected = selectedMode == option.mode
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = if (isSelected) {
@@ -1222,9 +1214,8 @@ fun SettingsScreen() {
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
                             .clickable {
-                                selectedMode = option.id
-                                sharedPreferences.edit().putString("audio_mode", option.id).apply()
-                                sharedPreferences.edit().putBoolean("ultrafast_mode", option.id == "ultrafast").apply()
+                                selectedMode = option.mode
+                                AudioMode.write(sharedPreferences, option.mode)
 
                                 val isRunning = serviceState is AudioStreamingService.Companion.State.Streaming
                                 if (isRunning) {
@@ -1234,7 +1225,7 @@ fun SettingsScreen() {
                                     context.startService(intent)
                                 }
                             }
-                            .testTag("audio_mode_${option.id}")
+                            .testTag("AudioMode_${option.mode.publicValue}")
                             .tvFocusable(shape = RoundedCornerShape(16.dp), borderWidth = 3.dp, borderColor = Color(0xFF52B3FF))
                     ) {
                         Row(
@@ -1324,7 +1315,7 @@ fun SettingsScreen() {
 
                 DiagnosticItem(
                     title = "Audio Codec Modes",
-                    description = "Quality uses Opus compression at 128 kbps. Balanced and Ultrafast use raw PCM at 48,000 Hz, stereo, 16-bit for lower latency.",
+                    description = "Efficient uses Opus compression at 128 kbps. Balanced and Fast use raw PCM at 48,000 Hz, stereo, 16-bit for lower latency.",
                     icon = Icons.Default.MusicNote
                 )
             }
@@ -1339,7 +1330,7 @@ fun SettingsScreen() {
         ) {
             item {
                 Text(
-                    text = "Latency & Quality Mode",
+                    text = "Audio Mode",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(vertical = 8.dp)
@@ -1348,7 +1339,7 @@ fun SettingsScreen() {
 
             options.forEach { option ->
                 item {
-                    val isSelected = selectedMode == option.id
+                    val isSelected = selectedMode == option.mode
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = if (isSelected) {
@@ -1368,9 +1359,8 @@ fun SettingsScreen() {
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
                             .clickable {
-                                selectedMode = option.id
-                                sharedPreferences.edit().putString("audio_mode", option.id).apply()
-                                sharedPreferences.edit().putBoolean("ultrafast_mode", option.id == "ultrafast").apply()
+                                selectedMode = option.mode
+                                AudioMode.write(sharedPreferences, option.mode)
 
                                 val isRunning = serviceState is AudioStreamingService.Companion.State.Streaming
                                 if (isRunning) {
@@ -1380,7 +1370,7 @@ fun SettingsScreen() {
                                     context.startService(intent)
                                 }
                             }
-                            .testTag("audio_mode_${option.id}")
+                            .testTag("AudioMode_${option.mode.publicValue}")
                             .tvFocusable(shape = RoundedCornerShape(16.dp), borderWidth = 3.dp, borderColor = Color(0xFF52B3FF))
                     ) {
                         Row(
@@ -1473,7 +1463,7 @@ fun SettingsScreen() {
             item {
                 DiagnosticItem(
                     title = "Audio Codec Modes",
-                    description = "Quality uses Opus compression at 128 kbps. Balanced and Ultrafast use raw PCM at 48,000 Hz, stereo, 16-bit for lower latency.",
+                    description = "Efficient uses Opus compression at 128 kbps. Balanced and Fast use raw PCM at 48,000 Hz, stereo, 16-bit for lower latency.",
                     icon = Icons.Default.MusicNote
                 )
             }

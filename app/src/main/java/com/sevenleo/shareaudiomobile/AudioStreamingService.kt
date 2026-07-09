@@ -283,9 +283,9 @@ class AudioStreamingService : Service() {
         }
     }
 
-    private fun getSelectedAudioMode(): String {
+    private fun getSelectedAudioMode(): AudioMode {
         val prefs = getSharedPreferences("app_settings", MODE_PRIVATE)
-        return prefs.getString("audio_mode", "quality") ?: "quality"
+        return AudioMode.readStoredOrDefault(prefs)
     }
 
     private fun handleClientConnection(client: Socket) {
@@ -321,7 +321,7 @@ class AudioStreamingService : Service() {
                         path.startsWith("/stream") -> {
                             // Keep alive live audio stream
                             val mode = getSelectedAudioMode()
-                            val format = if (mode == "quality") "opus" else "pcm"
+                            val format = mode.codec
                             val headers = """
                                 HTTP/1.1 200 OK
                                 Content-Type: application/octet-stream
@@ -341,14 +341,7 @@ class AudioStreamingService : Service() {
                         path == "/info" -> {
                             val clientsCount = clientMutex.withLock { activeClients.size }
                             val mode = getSelectedAudioMode()
-                            val codec = if (mode == "quality") "opus" else "pcm"
-                            val bitrate = if (mode == "quality") 128000 else 1536000
-                            val chunkSize = when (mode) {
-                                "balanced" -> 2048
-                                "ultrafast" -> 1024
-                                else -> 4096
-                            }
-                            val json = """{"status":"streaming","connectedClients":$clientsCount,"sampleRate":48000,"channels":2,"codec":"$codec","bitrate":$bitrate,"chunkSize":$chunkSize}"""
+                            val json = """{"status":"streaming","connectedClients":$clientsCount,"sampleRate":48000,"channels":2,"codec":"${mode.codec}","audioMode":"${mode.publicValue}","bitrate":${mode.bitrate},"chunkSize":${mode.chunkSize}}"""
                             val headers = """
                                 HTTP/1.1 200 OK
                                 Content-Type: application/json
@@ -391,7 +384,7 @@ class AudioStreamingService : Service() {
                     out.write(header)
                     out.flush()
 
-                    val format = if (mode == "quality") "opus" else "pcm"
+                    val format = mode.codec
                     clientMutex.withLock {
                         activeClients.add(ClientSession(client, format))
                         _connectedClientsCount.value = activeClients.size
@@ -459,8 +452,8 @@ class AudioStreamingService : Service() {
             throw Exception("AudioRecord recorder failed to initialize. Please check recording permissions.")
         }
 
-        // Configure MediaCodec as standard Opus Encoder if we are in Quality mode
-        if (mode == "quality") {
+        // Configure MediaCodec as standard Opus encoder if we are in Efficient mode.
+        if (mode == AudioMode.EFFICIENT) {
             try {
                 val mediaFormat = MediaFormat.createAudioFormat("audio/opus", sampleRate, channels).apply {
                     setInteger(MediaFormat.KEY_BIT_RATE, 128000)
@@ -487,11 +480,7 @@ class AudioStreamingService : Service() {
         // Capture system audio loop
         serviceScope.launch(Dispatchers.IO) {
             try {
-                val chunkSize = when (mode) {
-                    "ultrafast" -> 1024
-                    "balanced" -> 2048
-                    else -> 4096
-                }
+                val chunkSize = mode.chunkSize
                 val pcmBuffer = ByteArray(chunkSize)
                 val accumulator = java.io.ByteArrayOutputStream()
                 
@@ -499,7 +488,7 @@ class AudioStreamingService : Service() {
                     val record = audioRecord ?: break
                     val bytesRead = record.read(pcmBuffer, 0, pcmBuffer.size)
                     if (bytesRead > 0) {
-                        if (mode == "quality") {
+                        if (mode == AudioMode.EFFICIENT) {
                             accumulator.write(pcmBuffer, 0, bytesRead)
                             while (accumulator.size() >= 3840) {
                                 val accumulatedBytes = accumulator.toByteArray()
@@ -526,7 +515,7 @@ class AudioStreamingService : Service() {
         }
 
         // Poll encoded Opus data from MediaCodec and broadcast
-        if (mode == "quality") {
+        if (mode == AudioMode.EFFICIENT) {
             serviceScope.launch(Dispatchers.IO) {
                 try {
                     val bufferInfo = MediaCodec.BufferInfo()
@@ -614,10 +603,6 @@ class AudioStreamingService : Service() {
                 }
             }
         }
-    }
-
-    private fun isUltrafastModeEnabled(): Boolean {
-        return getSelectedAudioMode() == "ultrafast"
     }
 
     private suspend fun broadcastPcmPacket(packet: ByteArray) {
@@ -1052,7 +1037,7 @@ class AudioStreamingService : Service() {
             }
         })();
 
-        const ACTIVE_MODE = "${getSelectedAudioMode()}";
+        const ACTIVE_MODE = "${getSelectedAudioMode().publicValue}";
         let isStreaming = false;
         let audioContext = null;
         let audioDecoder = null;
@@ -1131,9 +1116,9 @@ class AudioStreamingService : Service() {
                         await audioContext.resume();
                     }
 
-                    if (ACTIVE_MODE === "quality") {
+                    if (ACTIVE_MODE === "efficient") {
                         if (typeof AudioDecoder === "undefined") {
-                            throw new Error("Opus decoding (AudioDecoder) is not supported under HTTP connections on this browser. Try 'Balanced' or 'Low Latency'.");
+                            throw new Error("Opus decoding (AudioDecoder) is not supported under HTTP connections on this browser. Try Balanced or Fast mode.");
                         }
                         // Setup AudioDecoder with WebCodecs
                         audioDecoder = new AudioDecoder({
@@ -1202,12 +1187,12 @@ class AudioStreamingService : Service() {
                     networkInfo.textContent = window.location.hostname;
                     
                     let latencyText = '-- ms';
-                    if (ACTIVE_MODE === "quality") {
+                    if (ACTIVE_MODE === "efficient") {
                         latencyText = '15 ms (Opus)';
                     } else if (ACTIVE_MODE === "balanced") {
                         latencyText = '10 ms (Balanced)';
-                    } else if (ACTIVE_MODE === "ultrafast") {
-                        latencyText = '3 ms (Ultrafast)';
+                    } else if (ACTIVE_MODE === "fast") {
+                        latencyText = '3 ms (Fast)';
                     }
                     latencyInfo.textContent = latencyText;
 
@@ -1239,7 +1224,7 @@ class AudioStreamingService : Service() {
                     newBuffer.set(value, buffer.length);
                     buffer = newBuffer;
                     
-                    if (ACTIVE_MODE === "quality") {
+                    if (ACTIVE_MODE === "efficient") {
                         // Parse custom packet boundaries: [2 bytes length][payload]
                         while (buffer.length >= 2) {
                             const length = (buffer[0] << 8) | buffer[1];
@@ -1322,13 +1307,13 @@ class AudioStreamingService : Service() {
             let latencyTarget = 0.015;
             let dropThreshold = 0.100;
             
-            if (ACTIVE_MODE === "ultrafast") {
+            if (ACTIVE_MODE === "fast") {
                 latencyTarget = 0.003;
                 dropThreshold = 0.020;
             } else if (ACTIVE_MODE === "balanced") {
                 latencyTarget = 0.010;
                 dropThreshold = 0.045;
-            } else { // quality
+            } else { // efficient
                 latencyTarget = 0.015;
                 dropThreshold = 0.100;
             }
@@ -1374,7 +1359,7 @@ class AudioStreamingService : Service() {
             
             alertDiv.classList.remove('hidden', 'border-error/20');
             
-            if (ACTIVE_MODE === "quality" && typeof AudioDecoder === "undefined") {
+            if (ACTIVE_MODE === "efficient" && typeof AudioDecoder === "undefined") {
                 // Style as warning card using amber/error tones
                 alertDiv.classList.add('border-error/30', 'bg-error/5');
                 
@@ -1383,7 +1368,7 @@ class AudioStreamingService : Service() {
                     '<div class="flex flex-col md:flex-row items-start gap-md text-left w-full p-1">' +
                         '<span class="material-symbols-outlined text-error text-3xl shrink-0">warning</span>' +
                         '<div class="space-y-sm flex-1">' +
-                            '<h3 class="font-label-md text-label-md text-error font-bold uppercase tracking-wider">Quality Mode Unavailable</h3>' +
+                            '<h3 class="font-label-md text-label-md text-error font-bold uppercase tracking-wider">Efficient Mode Unavailable</h3>' +
                             '<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">' +
                                 'Your browser does not support native <strong>Opus WebCodecs (AudioDecoder)</strong> decoding under insecure connections. ' +
                                 'This happens because you are accessing this app over standard HTTP (local IP address <code>' + window.location.hostname + '</code>) rather than a secure context (HTTPS or localhost).' +
@@ -1391,7 +1376,7 @@ class AudioStreamingService : Service() {
                             '<div class="p-sm rounded bg-surface-container-high dark:bg-surface-container-highest border border-outline-variant/30">' +
                                 '<p class="font-body-sm text-body-sm font-semibold text-primary dark:text-primary-fixed-dim">' +
                                     '💡 Quick Solution:<br>' +
-                                    'On the transmitting phone, change the transmission quality to "Balanced" or "Low Latency". ' +
+                                    'On the transmitting phone, change the Audio Mode to Balanced or Fast. ' +
                                     'These modes use standard, widely compatible audio formats that work instantly on any browser, even without HTTPS!' +
                                 '</p>' +
                             '</div>' +
@@ -1406,21 +1391,21 @@ class AudioStreamingService : Service() {
                 
                 // Prevent connection clicks
                 window.handleConnect = () => {
-                    alert("Notice: Your browser cannot decode Opus over insecure HTTP. Please change the audio mode on the transmitting device to 'Balanced' or 'Low Latency', then refresh this page.");
+                    alert("Notice: Your browser cannot decode Opus over insecure HTTP. Please change Audio Mode on the transmitting device to Balanced or Fast, then refresh this page.");
                 };
             } else {
                 alertDiv.classList.add('border-primary/20', 'bg-primary-container/10');
                 
                 let title = "High Fidelity Streaming";
                 let desc = "Streaming audio natively over ultra-compatible formats.";
-                if (ACTIVE_MODE === "quality") {
+                if (ACTIVE_MODE === "efficient") {
                     title = "High-Fidelity Opus Active";
-                    desc = "Streaming audio compressed via standard Opus format with high-fidelity sound quality.";
+                    desc = "Streaming audio compressed via standard Opus format for efficient LAN transport.";
                 } else if (ACTIVE_MODE === "balanced") {
                     title = "Balanced Latency PCM Active";
                     desc = "Streaming audio over high-speed PCM with optimal noise/jitter reduction.";
-                } else if (ACTIVE_MODE === "ultrafast") {
-                    title = "Ultrafast Low-Latency Active";
+                } else if (ACTIVE_MODE === "fast") {
+                    title = "Fast Low-Latency Active";
                     desc = "Streaming raw PCM directly with minimal buffering to achieve sub-5ms delay.";
                 }
 

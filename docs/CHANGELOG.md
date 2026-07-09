@@ -4,6 +4,17 @@ This file records the history of changes, improvements, optimizations, and bug f
 
 ---
 
+## [Unreleased] - AudioMode Hard Rename
+### ⚠️ Protocol & Configuration Compatibility
+* **AudioMode public values:**
+  * Renamed the public audio mode domain to `AudioMode`.
+  * The only valid public values are now `balanced`, `fast`, and `efficient`.
+  * Legacy public values `quality` and `ultrafast` are invalid and reset to `efficient` if encountered in Android app settings.
+* **Desktop synchronization:**
+  * Kept SAL1 binary mode bytes unchanged (`1`, `2`, `3`) while renaming their public meanings to `balanced`, `fast`, and `efficient` for Android/Desktop parity.
+
+---
+
 ## [v1.7.0] - 2026-07-08 (Size Optimization & ABI Splits)
 ### 🚀 APK Size Reduction
 * **R8 Minification & Resource Shrinking:**

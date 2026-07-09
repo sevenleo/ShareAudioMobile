@@ -3,11 +3,9 @@ package com.sevenleo.shareaudiomobile
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
-import android.os.Build
 import android.util.Log
 import kotlinx.coroutines.delay
 import java.io.InputStream
-import java.nio.ByteBuffer
 
 object NetworkSyncManager {
     private const val TAG = "NetworkSyncManager"
@@ -29,7 +27,7 @@ object NetworkSyncManager {
     /**
      * Builds a 16-byte SAL1 protocol header for raw TCP streams.
      */
-    fun buildSal1Header(mode: String): ByteArray {
+    fun buildSal1Header(mode: AudioMode): ByteArray {
         val header = ByteArray(SAL1_HEADER_SIZE)
         // Magic: "SAL1"
         header[0] = SAL1_MAGIC[0]
@@ -38,26 +36,17 @@ object NetworkSyncManager {
         header[3] = SAL1_MAGIC[3]
         // Version: 1
         header[4] = 1.toByte()
-        // Mode: 1=balanced, 2=ultrafast, 3=quality
-        val modeByte = when (mode) {
-            "balanced" -> 1.toByte()
-            "ultrafast" -> 2.toByte()
-            else -> 3.toByte()
-        }
-        header[5] = modeByte
+        // Mode: 1=balanced, 2=fast, 3=efficient
+        header[5] = mode.sal1ModeByte.toByte()
         // Codec: 1=PCM, 2=Opus
-        val codecByte = if (mode == "quality") 2.toByte() else 1.toByte()
+        val codecByte = if (mode.isOpus) 2.toByte() else 1.toByte()
         header[6] = codecByte
         // Channels: 2
         header[7] = 2.toByte()
         // Bytes/Sample: 2
         header[8] = 2.toByte()
         // Packet Size: Big-Endian uint16
-        val packetSize = when (mode) {
-            "balanced" -> 2048
-            "ultrafast" -> 1024
-            else -> 4096
-        }
+        val packetSize = mode.chunkSize
         header[9] = ((packetSize shr 8) and 0xFF).toByte()
         header[10] = (packetSize and 0xFF).toByte()
         // Reserved: 0

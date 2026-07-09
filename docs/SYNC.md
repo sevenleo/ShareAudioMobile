@@ -2,7 +2,7 @@
 
 Este documento detalha o funcionamento da conexão, do pareamento e da desconexão entre os dispositivos no **ShareAudioMobile**, além de indicar como localizar e customizar esses parâmetros para estudos ou testes futuros.
 
-Toda a lógica e os parâmetros de rede foram centralizados na classe isolada **[`NetworkSyncManager.kt`](../app/src/main/java/com/sevenleo/shareaudiomobile/NetworkSyncManager.kt)**.
+Toda a lógica de sincronização de rede foi centralizada em **[`NetworkSyncManager.kt`](../app/src/main/java/com/sevenleo/shareaudiomobile/NetworkSyncManager.kt)**, enquanto os valores públicos de `AudioMode` (`balanced`, `fast`, `efficient`) ficam em **[`AudioMode.kt`](../app/src/main/java/com/sevenleo/shareaudiomobile/AudioMode.kt)**.
 
 ---
 
@@ -42,7 +42,7 @@ A negociação de protocolo e pareamento entre dispositivos ocorre em 4 fases:
 O receptor inicia conectando-se à porta `8080` e enviando um cabeçalho simples: `"GET /info HTTP/1.1\r\n\r\n"`.
 - O Transmissor recebe a conexão e aguarda até **`SERVER_DETECTION_DELAY_MS`** (150ms) sem bloquear o soquete por timeout.
 - Como o transmissor recebe dados imediatamente (`"GET "`), ele identifica o cliente como HTTP.
-- O transmissor responde enviando o JSON de metadados (`sampleRate`, `channels`, `codec`, `bitrate`, `chunkSize`) e fecha a conexão da sonda imediatamente.
+- O transmissor responde enviando o JSON de metadados (`sampleRate`, `channels`, `codec`, `audioMode`, `bitrate`, `chunkSize`) e fecha a conexão da sonda imediatamente.
 
 ### Fase 2: Configuração de Áudio Local
 O receptor analisa os metadados do JSON:
@@ -63,11 +63,11 @@ Para clientes nativos silenciados (incluindo o Desktop em C++ nativo mantido em 
 1. O transmissor aceita a conexão e, após 150ms de silêncio do cliente, envia o cabeçalho binário `SAL1` de 16 bytes:
    * **Bytes 0-3:** Magic Bytes `"SAL1"`
    * **Byte 4:** Versão do Protocolo (`1`)
-   * **Byte 5:** Modo (`1 = balanced`, `2 = ultrafast`, `3 = quality`)
+   * **Byte 5:** Modo (`1 = balanced`, `2 = fast`, `3 = efficient`)
    * **Byte 6:** Codec (`1 = PCM`, `2 = Opus`)
    * **Byte 7:** Canais (`2` estéreo)
    * **Byte 8:** Bytes por amostra (`2` para 16-bit)
-   * **Bytes 9-10:** Tamanho do pacote (Big-Endian uint16: `2048` Balanced, `1024` Ultrafast, `4096` Quality/Opus)
+   * **Bytes 9-10:** Tamanho do pacote (Big-Endian uint16: `2048` Balanced, `1024` Fast, `4096` Efficient/Opus)
    * **Byte 11:** Reservado (`0`)
    * **Bytes 12-15:** Taxa de amostragem (Big-Endian uint32, fixado em `48000`)
 2. O receptor valida o cabeçalho com `NetworkSyncManager.validateSal1Header` e passa a consumir a stream nativa.

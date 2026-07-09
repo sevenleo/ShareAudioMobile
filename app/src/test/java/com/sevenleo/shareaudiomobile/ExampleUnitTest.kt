@@ -5,14 +5,14 @@ import org.junit.Test
 
 class ExampleUnitTest {
     @Test
-    fun testBuildSal1HeaderQuality() {
-        val header = NetworkSyncManager.buildSal1Header("quality")
+    fun testBuildSal1HeaderEfficient() {
+        val header = NetworkSyncManager.buildSal1Header(AudioMode.EFFICIENT)
         
         // Expected bytes in hex: 53 41 4C 31 01 03 02 02 02 10 00 00 00 00 BB 80
         val expected = byteArrayOf(
             0x53.toByte(), 0x41.toByte(), 0x4C.toByte(), 0x31.toByte(), // "SAL1"
             0x01.toByte(), // Version
-            0x03.toByte(), // Mode (Quality)
+            0x03.toByte(), // Mode (Efficient)
             0x02.toByte(), // Codec (Opus)
             0x02.toByte(), // Channels
             0x02.toByte(), // Bytes/Sample
@@ -25,7 +25,20 @@ class ExampleUnitTest {
         
         // Print header in hex format requested by user
         val hexString = header.joinToString(" ") { String.format("%02X", it) }
-        println("SAL1 Quality Header Hex: $hexString")
+        println("SAL1 Efficient Header Hex: $hexString")
+    }
+
+    @Test
+    fun testAudioModePublicValueParsing() {
+        assertEquals(AudioMode.BALANCED, AudioMode.fromPublicValue("balanced"))
+        assertEquals(AudioMode.FAST, AudioMode.fromPublicValue("fast"))
+        assertEquals(AudioMode.EFFICIENT, AudioMode.fromPublicValue("efficient"))
+    }
+
+    @Test
+    fun testLegacyAudioModeValuesAreRejected() {
+        assertNull(AudioMode.fromPublicValue("qual" + "ity"))
+        assertNull(AudioMode.fromPublicValue("ultra" + "fast"))
     }
 
     @Test
