@@ -26,7 +26,7 @@ O sistema é desacoplado em três frentes principais operando de forma assíncro
           │                                        │
           ▼ (PCM Bruto)                            ▼ (Pacotes Opus)
  ┌────────────────────────────────────────────────────────┐
- │           ServerSocket (Porta TCP 8080)                │
+ │           ServerSocket (Porta TCP 33777)               │
  └────────────────────────────────────────────────────────┘
           │ (Rede Wi-Fi Local)            │ (Rede Wi-Fi Local)
           ▼                               ▼
@@ -100,7 +100,7 @@ O áudio é capturado utilizando a API **AudioPlaybackCaptureConfiguration** int
 * A gravação (`AudioRecord`) é inicializada em 48.000 Hz, Estéreo, PCM Linear de 16 bits para evitar o overhead de reamostragem de CPU.
 
 ### 2. Infraestrutura do Servidor e Otimizações de Socket
-O transmissor inicia uma instância nativa de `ServerSocket` atrelada à porta padrão **`8080`**:
+O transmissor inicia uma instância nativa de `ServerSocket` atrelada à porta padrão **`33777`**:
 * **`reuseAddress = true`**: Habilitado para evitar conflitos de reaproveitamento de portas em reinicializações rápidas.
 * **`tcpNoDelay = true`**: Desativa o Algoritmo de Nagle. Garante que os pequenos pacotes de áudio (1024 bytes ou frames Opus) sejam enviados imediatamente pela placa de rede, reduzindo a latência à escala física.
 * **Buffer de Envio Estendido**: Ajustado para `65.536 bytes` (64KB) para evitar gargalos sob alta carga de rede.
@@ -216,7 +216,7 @@ Para evitar que o usuário conecte o receptor ao transmissor ativo no próprio d
 O receptor Android nativo (`AudioReceiverService`) segue quatro etapas lógicas rigorosas para estabelecer o canal de áudio:
 
 #### Passo 1: Probing de Sockets (Sonda de Informações)
-O cliente abre um soquete TCP temporário direcionado ao IP do servidor na porta 8080. Ele envia a requisição HTTP preliminar `"GET /info HTTP/1.1\r\n\r\n"` e define um tempo limite de leitura (soTimeout) curto de 3.000ms.
+O cliente abre um soquete TCP temporário direcionado ao IP do servidor na porta 33777. Ele envia a requisição HTTP preliminar `"GET /info HTTP/1.1\r\n\r\n"` e define um tempo limite de leitura (soTimeout) curto de 3.000ms.
 
 #### Passo 2: Análise da Resposta e Detecção do Protocolo
 O cliente lê os primeiros 4 bytes retornados da conexão:
@@ -241,8 +241,8 @@ Com base nas informações levantadas, os componentes de hardware são criados:
   ```
 
 #### Passo 4: Conexão do Stream Contínuo
-* **No modo HTTP**: O cliente abre um canal do tipo `HttpURLConnection` para `http://<IP>:8080/stream` mantendo `Connection: keep-alive` ativo, obtendo o `inputStream`.
-* **No modo Socket Nativo**: O cliente abre um novo `Socket` TCP direto na porta 8080 com `tcpNoDelay = true` e buffer de recebimento de `65536 bytes`. Ele consome e ignora os primeiros 16 bytes (cabeçalho `SAL1` do novo socket) e passa a alimentar o pipeline diretamente do `inputStream` do socket.
+* **No modo HTTP**: O cliente abre um canal do tipo `HttpURLConnection` para `http://<IP>:33777/stream` mantendo `Connection: keep-alive` ativo, obtendo o `inputStream`.
+* **No modo Socket Nativo**: O cliente abre um novo `Socket` TCP direto na porta 33777 com `tcpNoDelay = true` e buffer de recebimento de `65536 bytes`. Ele consome e ignora os primeiros 16 bytes (cabeçalho `SAL1` do novo socket) e passa a alimentar o pipeline diretamente do `inputStream` do socket.
 
 ---
 

@@ -4,7 +4,7 @@ This file records the history of changes, improvements, optimizations, and bug f
 
 ---
 
-## [Unreleased] - AudioMode Hard Rename
+## [Unreleased]
 ### ⚠️ Protocol & Configuration Compatibility
 * **AudioMode public values:**
   * Renamed the public audio mode domain to `AudioMode`.
@@ -12,6 +12,9 @@ This file records the history of changes, improvements, optimizations, and bug f
   * Legacy public values `quality` and `ultrafast` are invalid and reset to `efficient` if encountered in Android app settings.
 * **Desktop synchronization:**
   * Kept SAL1 binary mode bytes unchanged (`1`, `2`, `3`) while renaming their public meanings to `balanced`, `fast`, and `efficient` for Android/Desktop parity.
+* **Default communication port:**
+  * Changed the fixed LAN communication port to `33777` to reduce conflicts with common local development and media-server ports.
+  * The same TCP port remains shared by the embedded web receiver, `/info`, `/stream`, and native SAL1 connections.
 
 ---
 
@@ -169,6 +172,6 @@ This file records the history of changes, improvements, optimizations, and bug f
 * **System Loopback Audio Capture:**
   * Integrated native Android 10+ internal audio capture (`AudioPlaybackCaptureConfiguration`).
 * **Embedded HTTP Server:**
-  * Integrated a lightweight server (port 8080) serving a standalone HTML5/JS receiver with realtime audio synthesis and visualization features.
+  * Integrated a lightweight server for the standalone HTML5/JS receiver with realtime audio synthesis and visualization features. The current default LAN communication port is `33777`.
 * **Interactive QR Code:**
   * Added instant QR Code generation for seamless browser pairing across the local Wi-Fi.

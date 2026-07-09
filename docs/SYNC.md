@@ -12,7 +12,7 @@ Para alterar qualquer parâmetro de sincronização ou pareamento, modifique as 
 
 | Constante | Valor Padrão | Descrição |
 | :--- | :--- | :--- |
-| `PORT` | `8080` | Porta TCP do servidor de streaming e sonda. |
+| `PORT` | `33777` | Porta TCP do servidor de streaming e sonda. |
 | `PROBE_TIMEOUT_MS` | `3000` (3s) | Tempo limite para a sonda inicial (`/info`). |
 | `CONNECTION_TIMEOUT_MS` | `5000` (5s) | Tempo limite para conectar à rota de áudio (`/stream`). |
 | `SERVER_DETECTION_DELAY_MS` | `150L` (150ms) | Janela de detecção silenciosa do cliente no transmissor (Evita NSO/Socket Tainting). |
@@ -29,7 +29,7 @@ A negociação de protocolo e pareamento entre dispositivos ocorre em 4 fases:
 ```
   RECEPTOR (Mobile/Desktop)                     TRANSMISSOR (Mobile/Desktop)
            │                                                │
-           │ ─── 1. Sonda HTTP: GET /info (Porta 8080) ───> │
+           │ ─── 1. Sonda HTTP: GET /info (Porta 33777) ──> │
            │                                                │ (Lógica available() 150ms)
            │ <── 2. Resposta HTTP JSON (Ex: codec=pcm) ──── │
            │                                                │
@@ -39,7 +39,7 @@ A negociação de protocolo e pareamento entre dispositivos ocorre em 4 fases:
 ```
 
 ### Fase 1: A Sonda (Probe / Handshake)
-O receptor inicia conectando-se à porta `8080` e enviando um cabeçalho simples: `"GET /info HTTP/1.1\r\n\r\n"`.
+O receptor inicia conectando-se à porta `33777` e enviando um cabeçalho simples: `"GET /info HTTP/1.1\r\n\r\n"`.
 - O Transmissor recebe a conexão e aguarda até **`SERVER_DETECTION_DELAY_MS`** (150ms) sem bloquear o soquete por timeout.
 - Como o transmissor recebe dados imediatamente (`"GET "`), ele identifica o cliente como HTTP.
 - O transmissor responde enviando o JSON de metadados (`sampleRate`, `channels`, `codec`, `audioMode`, `bitrate`, `chunkSize`) e fecha a conexão da sonda imediatamente.
@@ -51,7 +51,7 @@ O receptor analisa os metadados do JSON:
   - **Tamanho do Buffer:** O buffer do `AudioTrack` é alocado como `(minBufferSize * 2).coerceAtLeast(16384)`. Essa configuração garante estabilidade do driver físico do Android, impedindo que a pilha de áudio injete atrasos automáticos de proteção.
 
 ### Fase 3: Conexão do Stream
-O receptor inicia uma segunda conexão HTTP à rota `http://<IP>:8080/stream`:
+O receptor inicia uma segunda conexão HTTP à rota `http://<IP>:33777/stream`:
 - O Transmissor aceita a conexão, escreve os cabeçalhos HTTP com suporte a controle de cache (`Cache-Control: no-cache, no-store...`) e adiciona a conexão à lista de clientes ativos (`activeClients`).
 - A partir desse momento, o áudio capturado e processado é enviado continuamente ao receptor.
 

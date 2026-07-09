@@ -11,7 +11,7 @@ object NetworkSyncManager {
     private const val TAG = "NetworkSyncManager"
 
     // --- Network Sync Parameters ---
-    const val PORT = 8080
+    const val PORT = 33777
     const val PROBE_TIMEOUT_MS = 3000
     const val CONNECTION_TIMEOUT_MS = 5000
     const val SERVER_DETECTION_DELAY_MS = 150L
