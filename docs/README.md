@@ -291,7 +291,7 @@ Tanto o aplicativo Android quanto a interface web compartilham de um design mode
 
 ### 1. Aplicativo Mobile
 * **Logotipo Vetorial Soundwave**: Criado um ícone vetorial adaptivo em camadas representando um equalizador de 7 barras (`ic_launcher_foreground.xml`).
-* **Gradientes Vibrantes**: O logotipo apresenta um gradiente linear fluindo verticalmente do verde-neon (`#1DF09A`) ao azul-ciano (`#00A3FF`). A tela e a notificação contam com fundos com gradiente diagonal do azul-ardósia (`#1C253E`) ao escuro-espacial (`#0B101D`).
+* **Tema Visual do Aplicativo**: O logotipo apresenta um gradiente linear fluindo verticalmente do verde-neon (`#1DF09A`) ao azul-ciano (`#00A3FF`). A interface atual usa tema claro slate-white/indigo e tema escuro obsidian/graphite, com estados de selecao e contraste baseados nas cores semanticas do Material 3.
 * **Contraste de Seleções**: Os seletores de qualidade e latência reagem dinamicamente a temas claros e escuros usando as tags semânticas do M3 (`primaryContainer` e bordas contrastantes).
 
 ### 2. Interface Web Client

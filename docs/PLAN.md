@@ -1,0 +1,6 @@
+# Project Pending Work
+
+This file is the canonical pending-work register for ShareAudioMobile.
+
+- [ ] Remove external dependencies from the embedded web receiver page: Tailwind CDN, Google Fonts, and Material Symbols. The receiver page should work fully over local LAN without internet access.
+- [ ] Add integration and resilience tests for native streaming and receiver reconnection behavior.

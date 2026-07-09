@@ -1323,8 +1323,8 @@ fun SettingsScreen() {
                 )
 
                 DiagnosticItem(
-                    title = "Exclusive Audio Codec",
-                    description = "Standard raw PCM (48,000 Hz, Stereo, 16-bit) optimized for maximum device compatibility and zero latency.",
+                    title = "Audio Codec Modes",
+                    description = "Quality uses Opus compression at 128 kbps. Balanced and Ultrafast use raw PCM at 48,000 Hz, stereo, 16-bit for lower latency.",
                     icon = Icons.Default.MusicNote
                 )
             }
@@ -1472,8 +1472,8 @@ fun SettingsScreen() {
 
             item {
                 DiagnosticItem(
-                    title = "Exclusive Audio Codec",
-                    description = "Standard raw PCM (48,000 Hz, Stereo, 16-bit) optimized for maximum device compatibility and zero latency.",
+                    title = "Audio Codec Modes",
+                    description = "Quality uses Opus compression at 128 kbps. Balanced and Ultrafast use raw PCM at 48,000 Hz, stereo, 16-bit for lower latency.",
                     icon = Icons.Default.MusicNote
                 )
             }
