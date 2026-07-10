@@ -6,6 +6,13 @@ This file records the history of changes, improvements, optimizations, and bug f
 
 ## [Unreleased]
 
+## [v1.7.3] - 2026-07-09 (Android TV Launcher Compatibility)
+### 📺 Android TV Integration
+* **Launcher Icon/Banner:**
+  - Added a new custom vector-based TV banner (`ic_tv_banner.xml`) featuring a premium gradient background and centered blue-green gradient soundwave logo.
+  - Declared `android:banner` inside the `<application>` element of `AndroidManifest.xml`.
+  - Configured `AndroidManifest.xml` to include `android.intent.category.LEANBACK_LAUNCHER` in the main activity's intent-filter, enabling the app to show up correctly in Leanback/Google TV launchers.
+
 ## [v1.7.2] - 2026-07-09 (Web Client Layout Corrections)
 ### 🎨 UI & Layout Corrections
 * **Web Client Page:**

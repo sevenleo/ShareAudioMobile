@@ -275,6 +275,13 @@ Se a condição for verdadeira, o bloco de áudio é **descartado imediatamente*
 #### B. Decodificação WebCodecs Opus
 No modo Efficient, a página web inicializa o decodificador nativo de navegadores modernizados (`AudioDecoder` da WebCodecs API) configurado com o mesmo cabeçalho de inicialização de 19 bytes (`opusHead` / `csd-0`). Isso redireciona o processamento dos frames compactados de Opus diretamente para o decodificador nativo do sistema operacional, dispensando o uso de WebAssembly e reduzindo o consumo de energia.
 
+#### C. Simplificação e Ajustes de Layout da Página Web
+A página web de recepção foi otimizada e simplificada para oferecer uma visualização direta e focada sem exigir rolagem em telas convencionais:
+- **Redução de Elementos Visuais**: O cabeçalho H1 com o texto de apresentação foi removido, e a ilustração do podcast teve seu anel decorativo interno retirado para economizar espaço vertical.
+- **Remoção de Abas de Navegação**: As abas inferiores de mobile view ("Receiver" e "Settings") foram removidas por não possuírem finalidade de roteamento no navegador.
+- **Simplificação do Footer**: O rodapé de copyright e links de privacidade/ajuda foi simplificado para um único link discreto de "About" que aponta diretamente para o repositório de lançamentos no GitHub.
+- **Ajuste de Altura de Viewport**: A folha de estilo foi ajustada para definir a altura mínima do corpo como `100dvh` ao invés de forçar alturas mínimas fixas de `884px`, prevenindo qualquer rolagem de tela.
+
 ---
 
 ## 🔒 6. Tratamento de Falhas e Resiliência
@@ -294,11 +301,21 @@ Tanto o aplicativo Android quanto a interface web compartilham de um design mode
 ### 1. Aplicativo Mobile
 * **Logotipo Vetorial Soundwave**: Criado um ícone vetorial adaptivo em camadas representando um equalizador de 7 barras (`ic_launcher_foreground.xml`).
 * **Tema Visual do Aplicativo**: O logotipo apresenta um gradiente linear fluindo verticalmente do verde-neon (`#1DF09A`) ao azul-ciano (`#00A3FF`). A interface atual usa tema claro slate-white/indigo e tema escuro obsidian/graphite, com estados de selecao e contraste baseados nas cores semanticas do Material 3.
-* **Contraste de Seleções**: Os seletores de qualidade e latência reagem dinamicamente a temas claros e escuros usando as tags semânticas do M3 (`primaryContainer` e bordas contrastantes).
+* **Correções de Layout e Telas**:
+  - **Tela Start**: Removido o rodapé com copyright e links de privacidade/ajuda para uma estética mais limpa.
+  - **Tela Receiver**: Removida a linha de dica sobre reprodução em segundo plano ("Unlike listening in a web browser...") para otimização espacial em modo retrato e paisagem.
+  - **Tela Settings**: Removida a seção de diagnósticos do sistema, incluindo em seu lugar uma seção simplificada de "About" que linka para os lançamentos do repositório no GitHub.
+* **Compatibilidade e Banner Android TV**:
+  - Para integração com telas Android TV e Google TV (que exigem proporções paisagem de 16:9), foi desenhado um banner vetorial premium (`ic_tv_banner.xml`) contendo o logotipo centralizado do soundwave (com escala aumentada de `4x` e gradiente azul-verde original) sobre um fundo escuro obsidian degradê (`#1A233D` a `#121826`).
+  - Habilitação da categoria `android.intent.category.LEANBACK_LAUNCHER` no manifesto do aplicativo permite a correta indexação e renderização do banner nas prateleiras de aplicativos de Smart TVs.
 
 ### 2. Interface Web Client
 * **Visualização Responsiva de Duas Colunas**: Organiza a tela em duas colunas paralelas em desktops para apresentar informações técnicas ao lado dos controles do player, otimizando o espaço e evitando rolagens desnecessárias.
 * **Persistência de Tema**: Preferências de Tema Claro e Escuro são salvas localmente no `localStorage` do navegador para experiências de uso contínuas.
+* **Otimizações Recentes**:
+  - Removido o card de alerta de sucesso que mostrava `"Balanced Latency PCM Active"`, deixando o banner de compatibilidade oculto por padrão na ausência de erros.
+  - Adicionada a regra de contraste no tema escuro (`dark:text-white`) nos botões de conexão para que o texto seja legível contra os botões coloridos de ação.
+  - Renomeada a propriedade de exibição de `"Latency"` para `"Audio Mode"`, ocultando os milissegundos e exibindo de forma legível apenas o modo conectado (`Fast`, `Balanced` ou `Efficient`).
 
 ---
 

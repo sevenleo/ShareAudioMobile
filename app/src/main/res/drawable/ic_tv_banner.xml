@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.google.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    
+    <!-- Premium Gradient Background -->
+    <path
+        android:pathData="M0,0h320v180h-320z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="180"
+                android:endX="320"
+                android:endY="0">
+                <stop android:color="#1A233D" android:offset="0.0"/>
+                <stop android:color="#121826" android:offset="1.0"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    
+    <!-- Glowing Center Logo Group -->
+    <group
+        android:scaleX="4.0"
+        android:scaleY="4.0"
+        android:translateX="112"
+        android:translateY="42">
+        <path
+            android:pathData="M12 9v6m-3-4v2m-3-3v4m-3-3v2m12-7v12m3-8v4m3-3v2"
+            android:strokeWidth="1.8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="12"
+                    android:startY="24"
+                    android:endX="12"
+                    android:endY="0">
+                    <stop android:color="#FF00A8FF" android:offset="0.0"/>
+                    <stop android:color="#FF2EF598" android:offset="1.0"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>
