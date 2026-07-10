@@ -6,6 +6,12 @@ This file records the history of changes, improvements, optimizations, and bug f
 
 ## [Unreleased]
 
+## [v1.7.4] - 2026-07-09 (Android TV Launcher Fix)
+### 📺 Android TV Integration
+* **Intent-Filter Split:**
+  - Split the `LAUNCHER` and `LEANBACK_LAUNCHER` categories into separate `<intent-filter>` blocks inside the `MainActivity` declaration in `AndroidManifest.xml`. This fixes cases on certain Android TV/Google TV launchers where combined filters cause the app icon to remain invisible or fail to render.
+  - Added the `android:banner` attribute directly to the `<activity>` element of `MainActivity` in `AndroidManifest.xml` to guarantee correct indexing.
+
 ## [v1.7.3] - 2026-07-09 (Android TV Launcher Compatibility)
 ### 📺 Android TV Integration
 * **Launcher Icon/Banner:**

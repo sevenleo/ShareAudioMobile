@@ -307,7 +307,7 @@ Tanto o aplicativo Android quanto a interface web compartilham de um design mode
   - **Tela Settings**: Removida a seção de diagnósticos do sistema, incluindo em seu lugar uma seção simplificada de "About" que linka para os lançamentos do repositório no GitHub.
 * **Compatibilidade e Banner Android TV**:
   - Para integração com telas Android TV e Google TV (que exigem proporções paisagem de 16:9), foi desenhado um banner vetorial premium (`ic_tv_banner.xml`) contendo o logotipo centralizado do soundwave (com escala aumentada de `4x` e gradiente azul-verde original) sobre um fundo escuro obsidian degradê (`#1A233D` a `#121826`).
-  - Habilitação da categoria `android.intent.category.LEANBACK_LAUNCHER` no manifesto do aplicativo permite a correta indexação e renderização do banner nas prateleiras de aplicativos de Smart TVs.
+  - Para evitar que o ícone do aplicativo fique invisível em determinados launchers de Smart TV, a declaração de categorias no [AndroidManifest.xml](file:///d:/GITHUB/ShareAudioMobile/app/src/main/AndroidManifest.xml) foi dividida em **dois blocos independentes de `<intent-filter>`** (um para celular com `LAUNCHER` e outro para TV com `LEANBACK_LAUNCHER`), e o atributo `android:banner` foi definido tanto no escopo da `<application>` quanto diretamente na `<activity>` da `MainActivity`.
 
 ### 2. Interface Web Client
 * **Visualização Responsiva de Duas Colunas**: Organiza a tela em duas colunas paralelas em desktops para apresentar informações técnicas ao lado dos controles do player, otimizando o espaço e evitando rolagens desnecessárias.
