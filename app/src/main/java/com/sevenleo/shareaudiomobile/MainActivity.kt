@@ -723,37 +723,7 @@ fun TransmitterScreen(
                 }
             }
 
-            // Footer Section
-            item {
-                Spacer(modifier = Modifier.height(24.dp))
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.padding(bottom = 32.dp)
-                ) {
-                    Text(
-                        text = "© 2024 ShareAudioMobile • Open Source",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Text(
-                            text = "Privacy",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.clickable { }
-                        )
-                        Text(
-                            text = "Help",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.clickable { }
-                        )
-                    }
-                }
-            }
+
         }
     }
 
@@ -1289,34 +1259,20 @@ fun SettingsScreen() {
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    text = "System Diagnostics",
+                    text = "About",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(vertical = 4.dp)
                 )
 
-                DiagnosticItem(
-                    title = "Pipeline Protocol",
-                    description = "Custom Binary Framing over TCP/HTTP chunked-alternative.",
-                    icon = Icons.Default.Info
-                )
-
-                DiagnosticItem(
-                    title = "Supported Audio",
-                    description = "Unprotected audio (Media players, games, browser output). System DRM prevents capturing protected audio streams.",
-                    icon = Icons.Default.LockOpen
-                )
-
-                DiagnosticItem(
-                    title = "Latency Guide",
-                    description = "For best performance, connect to 5GHz Wi-Fi networks and disable background browser downloads.",
-                    icon = Icons.Default.NetworkCheck
-                )
-
-                DiagnosticItem(
-                    title = "Audio Codec Modes",
-                    description = "Efficient uses Opus compression at 128 kbps. Balanced and Fast use raw PCM at 48,000 Hz, stereo, 16-bit for lower latency.",
-                    icon = Icons.Default.MusicNote
+                AboutItem(
+                    title = "Project Releases",
+                    description = "Check the latest versions and updates on GitHub.",
+                    icon = Icons.Default.Info,
+                    onClick = {
+                        val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/sevenleo/ShareAudioMobile/releases"))
+                        context.startActivity(intent)
+                    }
                 )
             }
         }
@@ -1429,7 +1385,7 @@ fun SettingsScreen() {
 
             item {
                 Text(
-                    text = "System Diagnostics",
+                    text = "About",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(vertical = 8.dp)
@@ -1437,34 +1393,14 @@ fun SettingsScreen() {
             }
 
             item {
-                DiagnosticItem(
-                    title = "Pipeline Protocol",
-                    description = "Custom Binary Framing over TCP/HTTP chunked-alternative.",
-                    icon = Icons.Default.Info
-                )
-            }
-
-            item {
-                DiagnosticItem(
-                    title = "Supported Audio",
-                    description = "Unprotected audio (Media players, games, browser output). System DRM prevents capturing protected audio streams.",
-                    icon = Icons.Default.LockOpen
-                )
-            }
-
-            item {
-                DiagnosticItem(
-                    title = "Latency Guide",
-                    description = "For best performance, connect to 5GHz Wi-Fi networks and disable background browser downloads.",
-                    icon = Icons.Default.NetworkCheck
-                )
-            }
-
-            item {
-                DiagnosticItem(
-                    title = "Audio Codec Modes",
-                    description = "Efficient uses Opus compression at 128 kbps. Balanced and Fast use raw PCM at 48,000 Hz, stereo, 16-bit for lower latency.",
-                    icon = Icons.Default.MusicNote
+                AboutItem(
+                    title = "Project Releases",
+                    description = "Check the latest versions and updates on GitHub.",
+                    icon = Icons.Default.Info,
+                    onClick = {
+                        val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/sevenleo/ShareAudioMobile/releases"))
+                        context.startActivity(intent)
+                    }
                 )
             }
         }
@@ -1472,16 +1408,18 @@ fun SettingsScreen() {
 }
 
 @Composable
-fun DiagnosticItem(
+fun AboutItem(
     title: String,
     description: String,
-    icon: ImageVector
+    icon: ImageVector,
+    onClick: () -> Unit
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier
             .fillMaxWidth()
+            .clickable { onClick() }
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f),
@@ -1490,18 +1428,16 @@ fun DiagnosticItem(
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = "Info icon",
+                contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .size(24.dp)
-                    .padding(top = 2.dp)
+                modifier = Modifier.size(24.dp)
             )
             Spacer(modifier = Modifier.width(12.dp))
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
@@ -1514,6 +1450,13 @@ fun DiagnosticItem(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            Spacer(modifier = Modifier.width(12.dp))
+            Icon(
+                imageVector = Icons.Default.Launch,
+                contentDescription = "Open Link",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }
@@ -2085,22 +2028,7 @@ fun ReceiverScreen() {
                             )
                         }
 
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.PlayCircle,
-                                contentDescription = "Native Audio Tip",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                text = "Unlike listening in a web browser, this native receiver runs in the background and won't be paused or killed when the screen turns off.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+
                     }
                 }
             }
@@ -2386,22 +2314,7 @@ fun ReceiverScreen() {
                             )
                         }
 
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.PlayCircle,
-                                contentDescription = "Native Audio Tip",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                text = "Unlike listening in a web browser, this native receiver runs in the background and won't be paused or killed when the screen turns off.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+
                     }
                 }
             }

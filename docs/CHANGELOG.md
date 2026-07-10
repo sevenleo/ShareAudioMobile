@@ -5,6 +5,17 @@ This file records the history of changes, improvements, optimizations, and bug f
 ---
 
 ## [Unreleased]
+
+## [v1.7.1] - 2026-07-09 (Layout Corrections & About Section)
+### 🎨 UI & Layout Corrections
+* **Start Screen:**
+  * Removed the footer containing "2024 shareaudiomobile open source" copyright text and the "Privacy" / "Help" links.
+* **Receiver Screen:**
+  * Removed the background playback tip row ("Unlike listening in a web browser...") from both landscape and portrait layouts.
+* **Settings Screen:**
+  * Removed the "System Diagnostics" section entirely.
+  * Added an "About" section in its place containing a direct link to the project releases on GitHub (https://github.com/sevenleo/ShareAudioMobile/releases).
+
 ### ⚠️ Protocol & Configuration Compatibility
 * **AudioMode public values:**
   * Renamed the public audio mode domain to `AudioMode`.

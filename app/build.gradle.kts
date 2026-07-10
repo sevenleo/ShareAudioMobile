@@ -17,8 +17,8 @@ android {
     applicationId = "com.sevenleo.shareaudiomobile"
     minSdk = 29
     targetSdk = 34
-    versionCode = 3
-    versionName = "1.7.0"
+    versionCode = 4
+    versionName = "1.7.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
