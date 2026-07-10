@@ -878,7 +878,7 @@ class AudioStreamingService : Service() {
             color: var(--color-on-background);
             font-family: 'Inter', sans-serif;
             transition: background-color 0.3s ease, color 0.3s ease;
-            min-height: max(884px, 100dvh);
+            min-height: 100dvh;
         }
         .material-symbols-outlined {
             font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -934,9 +934,6 @@ class AudioStreamingService : Service() {
 
                 <!-- Hero Section -->
                 <div class="space-y-md">
-                    <h1 class="font-headline-xl text-headline-lg-mobile md:text-headline-xl text-on-surface max-w-lg">
-                        Ready to Stream Audio?
-                    </h1>
                     <p class="font-body-lg text-body-lg text-on-surface-variant max-w-md mx-auto md:mx-0">
                         Connect this browser to your local transmitter to receive high-fidelity, low-latency audio over your network.
                     </p>
@@ -946,7 +943,6 @@ class AudioStreamingService : Service() {
                 <div class="w-full flex justify-center md:justify-start py-md md:py-2">
                     <div class="relative w-36 h-36 md:w-40 md:h-40 flex items-center justify-center">
                         <div class="absolute inset-0 bg-primary/10 dark:bg-primary-container/20 rounded-full animate-ping-slow"></div>
-                        <div class="absolute inset-3 bg-primary/20 dark:bg-primary-container/30 rounded-full"></div>
                         <span class="material-symbols-outlined text-primary/40 dark:text-primary-fixed-dim/40 text-5xl md:text-6xl" style="font-variation-settings: 'opsz' 48;">podcasts</span>
                     </div>
                 </div>
@@ -966,7 +962,7 @@ class AudioStreamingService : Service() {
                 <!-- Interactive Receiver Controller -->
                 <div class="w-full glass-card p-xl rounded-xl shadow-sm space-y-xl transition-all duration-500" id="main-controls">
                     <!-- Main Action Button -->
-                    <button class="group relative inline-flex items-center justify-center w-full min-h-16 bg-primary dark:bg-primary-container text-on-primary font-label-md text-label-md font-bold rounded-full transition-all duration-300 hover:scale-[1.02] hover:shadow-lg active:scale-95" id="connect-btn" onclick="handleConnect()">
+                    <button class="group relative inline-flex items-center justify-center w-full min-h-16 bg-primary dark:bg-primary-container text-on-primary dark:text-white font-label-md text-label-md font-bold rounded-full transition-all duration-300 hover:scale-[1.02] hover:shadow-lg active:scale-95" id="connect-btn" onclick="handleConnect()">
                         <span class="flex items-center gap-md px-xl">
                             <span class="material-symbols-outlined text-2xl" id="btn-icon">cast_connected</span>
                             <span id="btn-text">Connect Audio</span>
@@ -992,8 +988,8 @@ class AudioStreamingService : Service() {
                             <p class="font-label-md text-label-md text-on-surface font-semibold" id="network-info">Scanning...</p>
                         </div>
                         <div class="text-right">
-                            <p class="font-label-sm text-label-sm text-outline">Latency</p>
-                            <p class="font-label-md text-label-md text-on-surface font-semibold" id="latency-info">-- ms</p>
+                            <p class="font-label-sm text-label-sm text-outline">Audio Mode</p>
+                            <p class="font-label-md text-label-md text-on-surface font-semibold" id="latency-info">--</p>
                         </div>
                     </div>
                 </div>
@@ -1002,26 +998,9 @@ class AudioStreamingService : Service() {
     </main>
 
     <!-- Footer Component -->
-    <footer class="flex flex-col items-center justify-center gap-sm mb-24 md:mb-0 py-6 md:py-4 w-full bg-transparent text-outline font-label-sm text-label-sm">
-        <div class="flex gap-md">
-            <a class="hover:text-primary transition-colors" href="#">Privacy</a>
-            <span class="text-outline-variant">•</span>
-            <a class="hover:text-primary transition-colors" href="#">Help</a>
-        </div>
-        <p class="font-bold opacity-80">© 2024 ShareAudioMobile • Open Source</p>
+    <footer class="flex flex-col items-center justify-center py-6 md:py-4 w-full bg-transparent text-outline font-label-sm text-label-sm">
+        <a class="hover:text-primary transition-colors opacity-80" href="https://github.com/sevenleo/ShareAudioMobile/releases" target="_blank" rel="noopener noreferrer">About</a>
     </footer>
-
-    <!-- Bottom Navigation (Contextual) -->
-    <nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center h-20 px-4 pb-safe bg-surface-container-low dark:bg-surface-container-lowest border-t border-outline-variant shadow-sm md:hidden">
-        <a class="flex flex-col items-center justify-center bg-primary-container dark:bg-primary-fixed text-on-primary-container dark:text-on-primary-fixed rounded-full px-6 py-1 transition-all" href="#">
-            <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">cast_connected</span>
-            <span class="font-label-md text-label-md">Receiver</span>
-        </a>
-        <a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-6 py-1 hover:bg-surface-container-high dark:hover:bg-surface-container-highest rounded-full transition-all active:scale-90 duration-200" href="#">
-            <span class="material-symbols-outlined">settings</span>
-            <span class="font-label-md text-label-md">Settings</span>
-        </a>
-    </nav>
 
     <script>
         // Initialize Theme from localStorage or media preference immediately
@@ -1086,7 +1065,7 @@ class AudioStreamingService : Service() {
             
             visualizer.classList.replace('opacity-100', 'opacity-20');
             networkInfo.textContent = 'Scanning...';
-            latencyInfo.textContent = '-- ms';
+            latencyInfo.textContent = '--';
             
             if (animId) {
                 cancelAnimationFrame(animId);
@@ -1186,15 +1165,15 @@ class AudioStreamingService : Service() {
                     visualizer.classList.replace('opacity-20', 'opacity-100');
                     networkInfo.textContent = window.location.hostname;
                     
-                    let latencyText = '-- ms';
+                    let modeText = '--';
                     if (ACTIVE_MODE === "efficient") {
-                        latencyText = '15 ms (Opus)';
+                        modeText = 'Efficient';
                     } else if (ACTIVE_MODE === "balanced") {
-                        latencyText = '10 ms (Balanced)';
+                        modeText = 'Balanced';
                     } else if (ACTIVE_MODE === "fast") {
-                        latencyText = '3 ms (Fast)';
+                        modeText = 'Fast';
                     }
-                    latencyInfo.textContent = latencyText;
+                    latencyInfo.textContent = modeText;
 
                     animateVisualizer();
 
@@ -1357,9 +1336,8 @@ class AudioStreamingService : Service() {
             const btnText = document.getElementById('btn-text');
             const btnIcon = document.getElementById('btn-icon');
             
-            alertDiv.classList.remove('hidden', 'border-error/20');
-            
             if (ACTIVE_MODE === "efficient" && typeof AudioDecoder === "undefined") {
+                alertDiv.classList.remove('hidden', 'border-error/20');
                 // Style as warning card using amber/error tones
                 alertDiv.classList.add('border-error/30', 'bg-error/5');
                 
@@ -1393,32 +1371,6 @@ class AudioStreamingService : Service() {
                 window.handleConnect = () => {
                     alert("Notice: Your browser cannot decode Opus over insecure HTTP. Please change Audio Mode on the transmitting device to Balanced or Fast, then refresh this page.");
                 };
-            } else {
-                alertDiv.classList.add('border-primary/20', 'bg-primary-container/10');
-                
-                let title = "High Fidelity Streaming";
-                let desc = "Streaming audio natively over ultra-compatible formats.";
-                if (ACTIVE_MODE === "efficient") {
-                    title = "High-Fidelity Opus Active";
-                    desc = "Streaming audio compressed via standard Opus format for efficient LAN transport.";
-                } else if (ACTIVE_MODE === "balanced") {
-                    title = "Balanced Latency PCM Active";
-                    desc = "Streaming audio over high-speed PCM with optimal noise/jitter reduction.";
-                } else if (ACTIVE_MODE === "fast") {
-                    title = "Fast Low-Latency Active";
-                    desc = "Streaming raw PCM directly with minimal buffering to achieve sub-5ms delay.";
-                }
-
-                alertDiv.innerHTML = 
-                    '<div class="flex items-center gap-md text-left w-full">' +
-                        '<span class="material-symbols-outlined text-primary text-3xl">info</span>' +
-                        '<div class="space-y-xs flex-1">' +
-                            '<h3 class="font-label-md text-label-md text-primary font-bold uppercase tracking-wider">' + title + '</h3>' +
-                            '<p class="font-body-sm text-body-sm text-on-surface-variant">' +
-                                desc +
-                            '</p>' +
-                        '</div>' +
-                    '</div>';
             }
         });
     </script>

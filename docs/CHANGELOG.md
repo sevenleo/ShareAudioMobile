@@ -6,6 +6,18 @@ This file records the history of changes, improvements, optimizations, and bug f
 
 ## [Unreleased]
 
+## [v1.7.2] - 2026-07-09 (Web Client Layout Corrections)
+### 🎨 UI & Layout Corrections
+* **Web Client Page:**
+  - Removed "Ready to Stream Audio?" hero header to make the interface more direct.
+  - Removed "Balanced Latency PCM Active" and "Streaming audio over high-speed PCM..." dynamic text alert box, keeping the alert box hidden when there is no browser compatibility issue.
+  - Removed the inner ring decoration element `<div class="absolute inset-3 bg-primary/20...">` from the podcast illustration.
+  - Set the button text color to white in dark mode (`dark:text-white`) for both "Connect Audio" and "Disconnect Audio" states to improve contrast.
+  - Renamed the grid field "Latency" to "Audio Mode" and removed millisecond latency displays, showing only the connection mode (`Fast`, `Balanced`, or `Efficient`).
+  - Removed the mobile bottom navigation tabs `<nav>` since they were non-functional.
+  - Replaced the footer privacy/help links and copyright text with a single discrete "About" link pointing to the Releases page.
+  - Changed the body min-height to `100dvh` to ensure the entire page fits on all screen sizes without scrolling.
+
 ## [v1.7.1] - 2026-07-09 (Layout Corrections & About Section)
 ### 🎨 UI & Layout Corrections
 * **Start Screen:**
