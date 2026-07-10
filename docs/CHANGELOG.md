@@ -16,6 +16,11 @@ This file records the history of changes, improvements, optimizations, and bug f
   * Changed the fixed LAN communication port to `33777` to reduce conflicts with common local development and media-server ports.
   * The same TCP port remains shared by the embedded web receiver, `/info`, `/stream`, and native SAL1 connections.
 
+### 🐛 Receiver Fixes
+* **Mobile Efficient Opus playback:**
+  * Hardened the Android native receiver Opus path with centralized `OpusHead` construction, `csd-1`/`csd-2` decoder metadata, monotonic 20ms frame timestamps, full `MediaCodec` drain handling, and complete `AudioTrack` writes.
+  * Preserved the existing protocol: `codec="opus"`, `AudioMode.EFFICIENT`, 2-byte Big-Endian Opus frame prefixes, port `33777`, and unchanged SAL1 binary values.
+
 ---
 
 ## [v1.7.0] - 2026-07-08 (Size Optimization & ABI Splits)

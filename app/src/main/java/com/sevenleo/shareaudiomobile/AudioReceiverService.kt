@@ -7,9 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.media.AudioAttributes
 import android.media.AudioFormat
-import android.media.AudioManager
 import android.media.AudioTrack
 import android.media.MediaCodec
 import android.media.MediaFormat
@@ -22,10 +20,8 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.io.BufferedInputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.nio.ByteBuffer
 import org.json.JSONObject
 
 class AudioReceiverService : Service() {
@@ -34,6 +30,9 @@ class AudioReceiverService : Service() {
         private const val TAG = "AudioReceiverService"
         private const val CHANNEL_ID = "share_audio_receiver_channel"
         private const val NOTIFICATION_ID = 1048
+        private const val CODEC_TIMEOUT_US = 10_000L
+        private const val INITIAL_OPUS_LOG_FRAMES = 10
+        private const val NO_OUTPUT_WARNING_FRAME_COUNT = 50L
 
         const val ACTION_START = "com.sevenleo.shareaudiomobile.receiver.action.START"
         const val ACTION_STOP = "com.sevenleo.shareaudiomobile.receiver.action.STOP"
@@ -57,6 +56,11 @@ class AudioReceiverService : Service() {
     private var audioTrack: AudioTrack? = null
     private var mediaCodec: MediaCodec? = null
     private var receiverFrameCount = 0
+    private var opusInputFrameCount = 0L
+    private var opusOutputChunkCount = 0
+    private var opusDecodedBytes = 0L
+    private var opusTryAgainCount = 0
+    private var opusNoOutputWarningLogged = false
 
     inner class LocalBinder : Binder() {
         fun getService(): AudioReceiverService = this@AudioReceiverService
@@ -96,6 +100,11 @@ class AudioReceiverService : Service() {
     private fun startReceiver(ip: String) {
         stopReceiver()
         receiverFrameCount = 0
+        opusInputFrameCount = 0L
+        opusOutputChunkCount = 0
+        opusDecodedBytes = 0L
+        opusTryAgainCount = 0
+        opusNoOutputWarningLogged = false
 
         _receiverState.value = State.Connecting
         startForegroundWithNotification("Connecting to $ip...")
@@ -110,7 +119,7 @@ class AudioReceiverService : Service() {
                     updateNotification("Connecting to $ip...")
 
                     // Step 1: Detect server type and fetch metadata
-                    var codec = "opus"
+                    var detectedCodec: String? = null
                     var isHttp = false
 
                     val probeSocket = java.net.Socket()
@@ -147,7 +156,8 @@ class AudioReceiverService : Service() {
                                 if (jsonIndex != -1) {
                                     val jsonStr = responseText.substring(jsonIndex)
                                     val json = JSONObject(jsonStr)
-                                    codec = json.optString("codec", "opus")
+                                    detectedCodec = normalizeCodec(json.optString("codec", ""))
+                                        ?: throw Exception("Unsupported /info codec: ${json.optString("codec", "")}")
                                 }
                             } else if (NetworkSyncManager.validateSal1Header(initialBytes)) {
                                 isHttp = false
@@ -158,7 +168,11 @@ class AudioReceiverService : Service() {
                                 }
                                 if (bytesRead == NetworkSyncManager.SAL1_HEADER_SIZE) {
                                     val codecByte = initialBytes[6].toInt() and 0xFF
-                                    codec = if (codecByte == 2) "opus" else "pcm"
+                                    detectedCodec = when (codecByte) {
+                                        1 -> AudioMode.CODEC_PCM
+                                        2 -> AudioMode.CODEC_OPUS
+                                        else -> throw Exception("Unsupported SAL1 codec byte: $codecByte")
+                                    }
                                 }
                             }
                         }
@@ -169,11 +183,14 @@ class AudioReceiverService : Service() {
                         try { probeSocket.close() } catch (e: Exception) {}
                     }
 
+                    val codec = detectedCodec ?: throw Exception("Unable to detect stream codec from $ip")
+                    Log.i(TAG, "Receiver detected codec=$codec via ${if (isHttp) "HTTP /info" else "SAL1"}")
+
                     _receiverState.value = State.Connected(ip, codec)
                     updateNotification("Connected to $ip ($codec)")
 
                     // Step 2: Initialize AudioTrack
-                    val sampleRate = 48000
+                    val sampleRate = OpusCodecConfig.SAMPLE_RATE
                     val channelConfig = AudioFormat.CHANNEL_OUT_STEREO
                     val audioFormat = AudioFormat.ENCODING_PCM_16BIT
 
@@ -181,22 +198,21 @@ class AudioReceiverService : Service() {
                     audioTrack?.play()
 
                     // Step 3: Initialize MediaCodec for Opus if needed
-                    if (codec == "opus") {
-                        val mediaFormat = MediaFormat.createAudioFormat("audio/opus", sampleRate, 2)
-                        val csd0 = ByteBuffer.wrap(byteArrayOf(
-                            0x4f, 0x70, 0x75, 0x73, 0x48, 0x65, 0x61, 0x64,
-                            1, 2, 0, 0, 0x80.toByte(), 0xbb.toByte(), 0, 0,
-                            0, 0, 0
-                        ))
-                        mediaFormat.setByteBuffer("csd-0", csd0)
-
-                        mediaCodec = MediaCodec.createDecoderByType("audio/opus")
-                        mediaCodec?.configure(mediaFormat, null, null, 0)
-                        mediaCodec?.start()
+                    if (codec == AudioMode.CODEC_OPUS) {
+                        val mediaFormat = OpusCodecConfig.createDecoderFormat()
+                        mediaCodec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_AUDIO_OPUS).apply {
+                            configure(mediaFormat, null, null, 0)
+                            start()
+                        }
+                        Log.i(TAG, "Opus decoder started with format=$mediaFormat")
                     }
 
                     // Step 4: Stream read loop
-                    val streamBufferSize = if (codec == "opus") NetworkSyncManager.STREAM_BUFFER_SIZE_OPUS else NetworkSyncManager.STREAM_BUFFER_SIZE_PCM
+                    val streamBufferSize = if (codec == AudioMode.CODEC_OPUS) {
+                        NetworkSyncManager.STREAM_BUFFER_SIZE_OPUS
+                    } else {
+                        NetworkSyncManager.STREAM_BUFFER_SIZE_PCM
+                    }
                     if (isHttp) {
                         val streamUrl = URL("http://$ip:${NetworkSyncManager.PORT}/stream")
                         connection = streamUrl.openConnection() as HttpURLConnection
@@ -235,8 +251,9 @@ class AudioReceiverService : Service() {
                     }
 
                     val currentInputStream = inputStream ?: throw Exception("Input stream not initialized")
+                    val track = audioTrack ?: throw Exception("AudioTrack not initialized")
 
-                    if (codec == "opus") {
+                    if (codec == AudioMode.CODEC_OPUS) {
                         val lengthBuffer = ByteArray(2)
                         while (isActive) {
                             var bytesRead = 0
@@ -246,7 +263,10 @@ class AudioReceiverService : Service() {
                                 bytesRead += r
                             }
                             val len = ((lengthBuffer[0].toInt() and 0xFF) shl 8) or (lengthBuffer[1].toInt() and 0xFF)
-                            if (len <= 0 || len > 65536) continue
+                            if (len <= 0 || len > OpusCodecConfig.MAX_PACKET_SIZE) {
+                                Log.w(TAG, "Ignoring invalid Opus packet length: $len")
+                                continue
+                            }
 
                             val payload = ByteArray(len)
                             var payloadBytesRead = 0
@@ -264,7 +284,7 @@ class AudioReceiverService : Service() {
                             val r = currentInputStream.read(pcmBuffer)
                             if (r == -1) throw Exception("Stream closed unexpectedly")
                             if (r > 0) {
-                                audioTrack?.write(pcmBuffer, 0, r)
+                                writeFully(track, pcmBuffer, 0, r)
                             }
                         }
                     }
@@ -291,39 +311,145 @@ class AudioReceiverService : Service() {
         val track = audioTrack ?: return
 
         try {
-            if (receiverFrameCount < 10) {
+            if (receiverFrameCount < INITIAL_OPUS_LOG_FRAMES) {
                 val hexBytes = payload.take(8).joinToString(" ") { String.format("%02X", it) }
                 Log.i(TAG, "OPUS_RCV_LOG: Packet #${receiverFrameCount + 1}, size=${payload.size} bytes, first 8 bytes=[$hexBytes]")
                 receiverFrameCount++
             }
 
-            val inputBufferIndex = codec.dequeueInputBuffer(10000)
-            if (inputBufferIndex >= 0) {
-                val inputBuffer = codec.getInputBuffer(inputBufferIndex)
-                inputBuffer?.clear()
-                inputBuffer?.put(payload)
-                codec.queueInputBuffer(inputBufferIndex, 0, payload.size, System.nanoTime() / 1000, 0)
-            } else if (receiverFrameCount < 10) {
-                Log.w(TAG, "OPUS_RCV_LOG: No input buffer available in MediaCodec")
-            }
-
-            val bufferInfo = MediaCodec.BufferInfo()
-            var outputBufferIndex = codec.dequeueOutputBuffer(bufferInfo, 10000)
-            var decodedChunks = 0
-            while (outputBufferIndex >= 0) {
-                val outputBuffer = codec.getOutputBuffer(outputBufferIndex)
-                if (outputBuffer != null && bufferInfo.size > 0) {
-                    val pcmBytes = ByteArray(bufferInfo.size)
-                    outputBuffer.position(bufferInfo.offset)
-                    outputBuffer.get(pcmBytes)
-                    track.write(pcmBytes, 0, pcmBytes.size)
-                    decodedChunks++
+            if (queueOpusInput(codec, payload)) {
+                drainOpusOutput(codec, track, CODEC_TIMEOUT_US)
+                if (!opusNoOutputWarningLogged &&
+                    opusInputFrameCount >= NO_OUTPUT_WARNING_FRAME_COUNT &&
+                    opusDecodedBytes == 0L
+                ) {
+                    opusNoOutputWarningLogged = true
+                    Log.w(
+                        TAG,
+                        "Opus decoder queued $opusInputFrameCount frames but produced no PCM output. " +
+                            "Check device MediaCodec support and CSD handling."
+                    )
                 }
-                codec.releaseOutputBuffer(outputBufferIndex, false)
-                outputBufferIndex = codec.dequeueOutputBuffer(bufferInfo, 0)
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error in Opus decoding/playback", e)
+        }
+    }
+
+    private fun queueOpusInput(codec: MediaCodec, payload: ByteArray): Boolean {
+        val inputBufferIndex = codec.dequeueInputBuffer(CODEC_TIMEOUT_US)
+        if (inputBufferIndex < 0) {
+            if (receiverFrameCount <= INITIAL_OPUS_LOG_FRAMES) {
+                Log.w(TAG, "OPUS_RCV_LOG: No input buffer available in MediaCodec")
+            }
+            return false
+        }
+
+        val presentationTimeUs = OpusCodecConfig.presentationTimeUs(opusInputFrameCount)
+        val inputBuffer = codec.getInputBuffer(inputBufferIndex)
+        if (inputBuffer == null) {
+            codec.queueInputBuffer(inputBufferIndex, 0, 0, presentationTimeUs, 0)
+            Log.w(TAG, "OPUS_RCV_LOG: MediaCodec returned a null input buffer")
+            return false
+        }
+
+        if (payload.size > inputBuffer.capacity()) {
+            codec.queueInputBuffer(inputBufferIndex, 0, 0, presentationTimeUs, 0)
+            throw IllegalStateException(
+                "Opus packet size ${payload.size} exceeds decoder input capacity ${inputBuffer.capacity()}"
+            )
+        }
+
+        inputBuffer.clear()
+        inputBuffer.put(payload)
+        codec.queueInputBuffer(inputBufferIndex, 0, payload.size, presentationTimeUs, 0)
+        opusInputFrameCount++
+        return true
+    }
+
+    @Suppress("DEPRECATION")
+    private fun drainOpusOutput(codec: MediaCodec, track: AudioTrack, initialTimeoutUs: Long) {
+        val bufferInfo = MediaCodec.BufferInfo()
+        var timeoutUs = initialTimeoutUs
+
+        while (true) {
+            when (val outputBufferIndex = codec.dequeueOutputBuffer(bufferInfo, timeoutUs)) {
+                MediaCodec.INFO_TRY_AGAIN_LATER -> {
+                    opusTryAgainCount++
+                    if (opusTryAgainCount <= INITIAL_OPUS_LOG_FRAMES || opusTryAgainCount % 50 == 0) {
+                        Log.d(
+                            TAG,
+                            "OPUS_RCV_LOG: decoder has no PCM output yet " +
+                                "(queued=$opusInputFrameCount, decodedBytes=$opusDecodedBytes)"
+                        )
+                    }
+                    return
+                }
+                MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                    Log.i(TAG, "OPUS_RCV_LOG: decoder output format changed: ${codec.outputFormat}")
+                    timeoutUs = 0L
+                }
+                MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED -> {
+                    Log.d(TAG, "OPUS_RCV_LOG: decoder output buffers changed")
+                    timeoutUs = 0L
+                }
+                else -> {
+                    if (outputBufferIndex < 0) {
+                        Log.w(TAG, "OPUS_RCV_LOG: unexpected decoder status $outputBufferIndex")
+                        return
+                    }
+
+                    val hasCodecConfig = (bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0
+                    val outputBuffer = codec.getOutputBuffer(outputBufferIndex)
+                    if (!hasCodecConfig && outputBuffer != null && bufferInfo.size > 0) {
+                        val pcmBytes = ByteArray(bufferInfo.size)
+                        outputBuffer.position(bufferInfo.offset)
+                        outputBuffer.limit(bufferInfo.offset + bufferInfo.size)
+                        outputBuffer.get(pcmBytes)
+
+                        val written = writeFully(track, pcmBytes, 0, pcmBytes.size)
+                        opusDecodedBytes += written.toLong()
+                        if (opusOutputChunkCount < INITIAL_OPUS_LOG_FRAMES) {
+                            Log.i(
+                                TAG,
+                                "OPUS_RCV_LOG: decoded chunk #${opusOutputChunkCount + 1}, " +
+                                    "pcmBytes=${pcmBytes.size}, written=$written"
+                            )
+                        }
+                        opusOutputChunkCount++
+                    } else if (bufferInfo.size == 0 && opusOutputChunkCount < INITIAL_OPUS_LOG_FRAMES) {
+                        Log.d(TAG, "OPUS_RCV_LOG: decoder returned an empty output buffer")
+                    }
+
+                    codec.releaseOutputBuffer(outputBufferIndex, false)
+                    timeoutUs = 0L
+                }
+            }
+        }
+    }
+
+    private fun writeFully(track: AudioTrack, buffer: ByteArray, offset: Int, length: Int): Int {
+        var totalWritten = 0
+        while (totalWritten < length) {
+            val written = track.write(buffer, offset + totalWritten, length - totalWritten)
+            if (written < 0) {
+                Log.e(TAG, "AudioTrack.write failed with code $written after $totalWritten/$length bytes")
+                return totalWritten
+            }
+            if (written == 0) {
+                Log.w(TAG, "AudioTrack.write returned 0 after $totalWritten/$length bytes")
+                return totalWritten
+            }
+            totalWritten += written
+        }
+        return totalWritten
+    }
+
+    private fun normalizeCodec(codec: String?): String? {
+        return when (codec?.trim()?.lowercase()) {
+            AudioMode.CODEC_PCM -> AudioMode.CODEC_PCM
+            AudioMode.CODEC_OPUS -> AudioMode.CODEC_OPUS
+            else -> null
         }
     }
 

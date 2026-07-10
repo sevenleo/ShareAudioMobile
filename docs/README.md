@@ -227,7 +227,7 @@ O cliente lê os primeiros 4 bytes retornados da conexão:
 Com base nas informações levantadas, os componentes de hardware são criados:
 * **`AudioTrack`**: Inicializado no modo de escrita contínua (`AudioTrack.MODE_STREAM`) configurado com Taxa de Amostragem de 48.000 Hz, Canais Estéreo e decodificação PCM Linear de 16-bits. O buffer interno do hardware é ajustado para:
   $$\text{bufferSize} = \max(\text{AudioTrack.getMinBufferSize(...)} \times 2, 16384) \text{ bytes}$$
-* **`MediaCodec` (Decodificador Opus)**: Se o codec retornado for Opus, o receptor inicializa um decodificador de áudio nativo `"audio/opus"`. Para que o decodificador entenda as propriedades do áudio, inicializamos um buffer específico de metadados chamado **`csd-0`** (Codec Specific Data), injetando os 19 bytes do cabeçalho de assinatura do Opus:
+* **`MediaCodec` (Decodificador Opus)**: Se o codec retornado for Opus, o receptor inicializa um decodificador de áudio nativo `"audio/opus"`. Para que o decodificador entenda as propriedades do áudio, o receptor configura os buffers CSD do Opus: **`csd-0`** com o cabeçalho `OpusHead`, **`csd-1`** com o atraso de codec em nanosegundos e **`csd-2`** com o seek-preroll de 80ms. O `csd-0` injeta os 19 bytes do cabeçalho de assinatura:
   ```kotlin
   val csd0 = byteArrayOf(
       0x4f, 0x70, 0x75, 0x73, 0x48, 0x65, 0x61, 0x64, // "OpusHead"
@@ -239,6 +239,7 @@ Com base nas informações levantadas, os componentes de hardware são criados:
       0                                               // Channel Mapping Family (0)
   )
   ```
+  Cada frame Opus recebido usa timestamp monotônico de 20ms (`0`, `20000`, `40000` microssegundos...) antes de ser entregue ao `MediaCodec`. O receptor drena o decoder até `INFO_TRY_AGAIN_LATER`, trata mudanças de formato de saída e escreve o PCM decodificado no `AudioTrack` com loop de escrita completa.
 
 #### Passo 4: Conexão do Stream Contínuo
 * **No modo HTTP**: O cliente abre um canal do tipo `HttpURLConnection` para `http://<IP>:33777/stream` mantendo `Connection: keep-alive` ativo, obtendo o `inputStream`.
@@ -315,6 +316,7 @@ O código da versão Desktop escrita em **C++20** fica em outro repositório, ma
   * **Desktop**: O cliente de Desktop tenta estabelecer a conexão TCP de forma silenciosa, processando o cabeçalho `SAL1` de 16 bytes que recebe do servidor móvel após 150ms.
 * **Fase C: Validação de Pacotes Opus**
   * Ambos os lados descartam frames do tipo `BUFFER_FLAG_CODEC_CONFIG` e utilizam o padrão unificado de frames Opus de 20ms com prefixo de tamanho Big-Endian de 2 bytes.
+  * O receptor Android usa `OpusHead` centralizado, `csd-1`/`csd-2`, timestamps monotônicos de 20ms e drain completo do `MediaCodec` antes de escrever PCM no `AudioTrack`.
 
 ### Checklist de Testes de Compatibilidade Cruzada:
 

@@ -46,7 +46,7 @@ O receptor inicia conectando-se à porta `33777` e enviando um cabeçalho simple
 
 ### Fase 2: Configuração de Áudio Local
 O receptor analisa os metadados do JSON:
-- Instancia e inicia o decodificador **`MediaCodec`** se o codec for `"opus"`.
+- Instancia e inicia o decodificador **`MediaCodec`** se o codec for `"opus"`, usando `OpusHead` em `csd-0`, atraso de codec em `csd-1`, seek-preroll de 80ms em `csd-2` e timestamps monotônicos de 20ms por frame.
 - Instancia a saída física **`AudioTrack`** utilizando o método helper `NetworkSyncManager.createAudioTrack(...)`.
   - **Tamanho do Buffer:** O buffer do `AudioTrack` é alocado como `(minBufferSize * 2).coerceAtLeast(16384)`. Essa configuração garante estabilidade do driver físico do Android, impedindo que a pilha de áudio injete atrasos automáticos de proteção.
 
@@ -80,6 +80,7 @@ Tanto em conexões HTTP quanto Socket TCP puro, a desconexão é detectada pelo 
 
 1. **Receptor (`AudioReceiverService.kt`):**
    - Interrompe a leitura de rede.
+   - Para Opus, drena o `MediaCodec` até `INFO_TRY_AGAIN_LATER`, registra mudanças de formato de saída e escreve o PCM no `AudioTrack` com loop de escrita completa.
    - Dispara a limpeza física (`cleanupAudio`): para e libera o `AudioTrack` e o `MediaCodec` da memória.
    - Atualiza o estado da UI para `Connecting` e tenta reconectar em loop a cada 2 segundos.
 2. **Transmissor (`AudioStreamingService.kt`):**

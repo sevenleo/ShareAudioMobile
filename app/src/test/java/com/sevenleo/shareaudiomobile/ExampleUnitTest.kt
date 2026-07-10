@@ -2,6 +2,7 @@ package com.sevenleo.shareaudiomobile
 
 import org.junit.Assert.*
 import org.junit.Test
+import java.nio.ByteOrder
 
 class ExampleUnitTest {
     @Test
@@ -58,5 +59,39 @@ class ExampleUnitTest {
         assertEquals(0x40.toByte(), b2_low)
         
         println("Framing sizes confirmed correctly in big-endian format!")
+    }
+
+    @Test
+    fun testOpusHeadForEfficientMode() {
+        val opusHead = OpusCodecConfig.buildOpusHead()
+
+        val expected = byteArrayOf(
+            0x4F.toByte(), 0x70.toByte(), 0x75.toByte(), 0x73.toByte(),
+            0x48.toByte(), 0x65.toByte(), 0x61.toByte(), 0x64.toByte(),
+            0x01.toByte(), // Version
+            0x02.toByte(), // Stereo
+            0x00.toByte(), 0x00.toByte(), // Pre-skip
+            0x80.toByte(), 0xBB.toByte(), 0x00.toByte(), 0x00.toByte(), // 48000 Hz, little-endian
+            0x00.toByte(), 0x00.toByte(), // Output gain
+            0x00.toByte() // Channel mapping family
+        )
+
+        assertArrayEquals(expected, opusHead)
+    }
+
+    @Test
+    fun testOpusPresentationTimeUsesTwentyMsFrames() {
+        assertEquals(0L, OpusCodecConfig.presentationTimeUs(0))
+        assertEquals(20_000L, OpusCodecConfig.presentationTimeUs(1))
+        assertEquals(40_000L, OpusCodecConfig.presentationTimeUs(2))
+        assertEquals(1_000_000L, OpusCodecConfig.presentationTimeUs(50))
+    }
+
+    @Test
+    fun testOpusNativeOrderCsdLongBuffer() {
+        val buffer = OpusCodecConfig.longToNativeOrderBuffer(OpusCodecConfig.SEEK_PREROLL_NS)
+
+        assertEquals(Long.SIZE_BYTES, buffer.remaining())
+        assertEquals(OpusCodecConfig.SEEK_PREROLL_NS, buffer.order(ByteOrder.nativeOrder()).getLong())
     }
 }
