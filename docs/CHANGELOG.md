@@ -5,6 +5,11 @@ This file records the history of changes, improvements, optimizations, and bug f
 ---
 
 ## [Unreleased]
+### 📺 Android TV Launcher Assets
+* **Raster TV banner and icon:**
+  * Replaced the Android TV launcher banner reference with density-specific PNG assets (`ic_tv_banner.png`) that include the `ShareAudioMobile` name and follow the 16:9 TV banner sizes.
+  * Added density-specific square TV launcher icons (`ic_tv_icon.png`) for launchers that display an app icon instead of the full banner.
+  * Kept the mobile launcher entry on `MainActivity` unchanged and moved the TV launcher entry to `.TvLauncherActivity` as an `activity-alias` targeting the same `MainActivity`.
 
 ## [v1.7.4] - 2026-07-09 (Android TV Launcher Fix)
 ### 📺 Android TV Integration
