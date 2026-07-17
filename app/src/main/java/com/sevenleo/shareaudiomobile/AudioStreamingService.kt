@@ -284,7 +284,7 @@ class AudioStreamingService : Service() {
     }
 
     private fun getSelectedAudioMode(): AudioMode {
-        val prefs = getSharedPreferences("app_settings", MODE_PRIVATE)
+        val prefs = AppPreferences.settings(this)
         return AudioMode.readStoredOrDefault(prefs)
     }
 

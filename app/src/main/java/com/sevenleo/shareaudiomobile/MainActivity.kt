@@ -19,7 +19,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -38,6 +37,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -100,9 +100,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            var darkThemeState by remember { mutableStateOf(false) }
-            val systemTheme = isSystemInDarkTheme()
-            val isDarkTheme = remember(darkThemeState) { darkThemeState }
+            val appPreferences = remember { AppPreferences.settings(this) }
+            var darkThemeState by remember { mutableStateOf(AppPreferences.readDarkTheme(appPreferences)) }
+            val isDarkTheme = darkThemeState
+            val toggleTheme = {
+                val nextTheme = !darkThemeState
+                darkThemeState = nextTheme
+                AppPreferences.writeDarkTheme(appPreferences, nextTheme)
+            }
 
             val configuration = LocalConfiguration.current
             val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -178,7 +183,7 @@ class MainActivity : ComponentActivity() {
                             Spacer(modifier = Modifier.weight(1f))
 
                             IconButton(
-                                onClick = { darkThemeState = !darkThemeState },
+                                onClick = toggleTheme,
                                 modifier = Modifier
                                     .padding(bottom = 16.dp)
                                     .tvFocusable(shape = CircleShape, borderWidth = 2.dp)
@@ -227,7 +232,7 @@ class MainActivity : ComponentActivity() {
                         topBar = {
                             Header(
                                 isDark = isDarkTheme,
-                                onThemeToggle = { darkThemeState = !darkThemeState }
+                                onThemeToggle = toggleTheme
                             )
                         },
                         bottomBar = {
@@ -440,7 +445,7 @@ fun TransmitterScreen(
             ) {
                 StatusCard(serviceState, connectedClients)
 
-                val isDark = isSystemInDarkTheme()
+                val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
                 val isRunning = serviceState is AudioStreamingService.Companion.State.Streaming
                 val isStarting = serviceState is AudioStreamingService.Companion.State.Starting
 
@@ -583,7 +588,7 @@ fun TransmitterScreen(
 
             // Action Streaming Button
             item {
-                val isDark = isSystemInDarkTheme()
+                val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
                 val isRunning = serviceState is AudioStreamingService.Companion.State.Streaming
                 val isStarting = serviceState is AudioStreamingService.Companion.State.Starting
 
@@ -1110,7 +1115,7 @@ data class AudioModeOption(
 @Composable
 fun SettingsScreen() {
     val context = LocalContext.current
-    val sharedPreferences = remember { context.getSharedPreferences("app_settings", Context.MODE_PRIVATE) }
+    val sharedPreferences = remember { AppPreferences.settings(context) }
     
     val initialMode = remember {
         AudioMode.readStoredOrDefault(sharedPreferences)
@@ -1833,7 +1838,7 @@ fun ReceiverScreen() {
                             enabled = !isRunning
                         )
 
-                        val isDark = isSystemInDarkTheme()
+                        val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
                         val buttonBrush = if (isRunning) {
                             if (isDark) {
                                 Brush.linearGradient(colors = listOf(Color(0xFF27272A), Color(0xFF18181B)))
@@ -2099,7 +2104,7 @@ fun ReceiverScreen() {
                             enabled = !isRunning
                         )
 
-                        val isDark = isSystemInDarkTheme()
+                        val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
                         val buttonBrush = if (isRunning) {
                             if (isDark) {
                                 Brush.linearGradient(
