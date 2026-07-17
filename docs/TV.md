@@ -89,3 +89,20 @@ A `MainActivity` do ShareAudioMobile é baseada em Jetpack Compose e utiliza o t
 ### 3. Mecanismos de Caching do Launcher do Android TV
 O inicializador do Android TV faz cache de banners e ícones de forma muito agressiva. Mesmo desinstalando e reinstalando o aplicativo via ADB, o cache pode persistir impedindo a exibição do novo banner.
 - **Status**: Ainda pode afetar validação manual. Se o tile antigo persistir, limpe cache/dados do launcher ou reinicie o aparelho após desinstalar a versão anterior.
+
+---
+
+## 📋 Estado atual da integração
+
+O manifesto atual mantém a entrada móvel em `.MainActivity` com `MAIN` + `LAUNCHER` e declara uma segunda entrada `.TvLauncherActivity` como `activity-alias`, apontando para a mesma atividade e usando `MAIN` + `LEANBACK_LAUNCHER`. O alias recebe `@mipmap/ic_tv_icon` e `@mipmap/ic_tv_banner`; a aplicação e a atividade principal também declaram `android:banner="@mipmap/ic_tv_banner"`.
+
+O aplicativo não exige touchscreen, microfone ou Leanback: os três `uses-feature` correspondentes são opcionais. A captura de áudio, porém, exige Android 10/API 29 ou superior, refletido em `minSdk = 29`. A tela Compose oferece navegação por `NavigationRail` em paisagem, foco visual para controle remoto e a mesma `MainActivity` para celular e TV; não existe uma tela TV separada.
+
+### Roteiro de validação manual
+
+1. Desinstalar a versão anterior e instalar o APK release compatível com a ABI da TV.
+2. Confirmar que o banner 16:9 e o ícone quadrado aparecem no Leanback Launcher.
+3. Abrir o app pelo tile TV e verificar foco remoto nas abas `Transmitter`, `Receiver` e `Settings`.
+4. Iniciar o transmissor, permitir áudio/projeção e confirmar a URL exibida.
+5. Conectar um navegador ou receptor nativo na mesma LAN.
+6. Se o tile estiver invisível, limpar dados/cache do launcher ou reiniciar a TV antes de concluir que o APK falhou.

@@ -126,7 +126,7 @@ Tratar como HTTP      Tratar como Nativo             Enviar Header "SAL1" (16B)
 
 * **Leitura Peek (`PushbackInputStream`)**: O servidor realiza a leitura temporária dos primeiros 4 bytes sem consumi-los do buffer principal de rede.
 * Se os bytes iniciais forem `"GET "` (HTTP), a conexão é processada como uma requisição Web normal.
-* Caso expire o timeout de **150ms** ou os dados não sejam HTTP, o servidor classifica o cliente como **Receptor Nativo** (ex: o cliente Desktop C++ ou o receptor nativo Android), envia imediatamente o cabeçalho binário `SAL1` de 16 bytes e passa a injetar áudio cru direto no canal TCP.
+* Caso expire o timeout de **150ms** ou os dados não sejam HTTP, o servidor classifica o cliente como **Receptor Nativo** (por exemplo, o cliente Desktop C++ ou outro cliente que conecte silenciosamente), envia imediatamente o cabeçalho binário `SAL1` de 16 bytes e passa a injetar áudio cru direto no canal TCP. O receptor Android atual inicia por `GET /info` e, portanto, negocia HTTP com este transmissor; seu ramo SAL1 atende servidores nativos compatíveis.
 
 ### 4. Respostas HTTP e Cabeçalhos do Servidor Web
 Quando um cliente conecta via protocolo HTTP/1.1, o servidor retorna cabeçalhos específicos para cada rota:
@@ -326,7 +326,7 @@ O código da versão Desktop escrita em **C++20** fica em outro repositório, ma
 ### Cronograma de Implementação:
 
 * **Fase A: Camada do Transmissor (Server-Side)**
-  * **Android**: Incorporação do timer assíncrono de 150ms na corrotina Kotlin (`withTimeoutOrNull(150)`) para diferenciar solicitações HTTP (começando com `"GET "`) de conexões de clientes nativos que requerem `SAL1` inicial.
+  * **Android**: Incorporação de uma janela de detecção de 150ms na corrotina Kotlin para diferenciar solicitações HTTP (começando com `"GET "`) de conexões de clientes nativos que requerem `SAL1` inicial.
   * **Desktop**: Criação de um detector de socket similar no servidor C++ utilizando temporizadores assíncronos e rotas HTTP básicas para servir o player web.
 * **Fase B: Camada do Receptor (Client-Side)**
   * **Android**: Se o receptor móvel detectar um cabeçalho binário `SAL1` direto, ele desvia o fluxo de rede do parser HTTP de forma transparente para rodar a decodificação direta de PCM/Opus.
@@ -343,3 +343,225 @@ O código da versão Desktop escrita em **C++20** fica em outro repositório, ma
 | **TC-02** | Android Mobile | Desktop Client (C++20) | Detecção de timeout de 150ms no Mobile, envio do cabeçalho `SAL1` e início do stream bruto TCP. | **TCP Puro / SAL1** |
 | **TC-03** | Desktop Server (C++20) | Android Mobile Receiver | Mobile solicita `/info`, servidor C++ responde via HTTP e fornece stream resiliente. | **HTTP** |
 | **TC-04** | Desktop Server (C++20) | Desktop Client (C++20) | Handshake e fluxo binário direto estabelecidos imediatamente após o timeout de 150ms. | **TCP Puro / SAL1** |
+
+---
+
+## ✅ 9. Referência de Implementação Atual (GUI, CLI e contratos públicos)
+
+Esta seção complementa as descrições históricas acima com o comportamento atualmente presente no código-fonte. As notas de layout que descrevem a remoção da navegação inferior pertencem ao cliente Web; a aplicação Android continua oferecendo as telas `Transmitter`, `Receiver` e `Settings` por navegação inferior no modo retrato e por `NavigationRail` no modo paisagem.
+
+### 9.1 GUI Android: fluxo completo do transmissor
+
+1. A tela inicial abre na aba `Transmitter` e observa os fluxos de estado do `AudioStreamingService`: `Stopped`, `Starting`, `Streaming(ipAddress, url)` ou `Error(message)`.
+2. Ao tocar em `Start Streaming`, a atividade solicita `RECORD_AUDIO` e, no Android 13/API 33 ou superior, `POST_NOTIFICATIONS`. Se a gravação for autorizada, abre a confirmação do `MediaProjection`.
+3. O serviço só inicia a captura depois que o usuário aprova a projeção. A captura é feita a 48 kHz, estéreo e PCM 16-bit, usando os usos `MEDIA`, `GAME` e `UNKNOWN`.
+4. Em `Streaming`, a GUI mostra o IP local, a URL base (`http://IP:33777`), a quantidade de clientes conectados, ações para copiar e compartilhar a URL e um QR Code de 320 px renderizado em um cartão de 160 dp. Tocar no QR Code abre a visualização ampliada; `Back` fecha essa visualização.
+5. `Stop Streaming` envia `AudioStreamingService.ACTION_STOP`, encerra clientes, captura, codec, projeção e servidor, e devolve o estado para `Stopped`.
+
+### 9.2 GUI Android: configurações e reinício da pipeline
+
+`Settings` apresenta três cartões selecionáveis:
+
+| Opção | Valor persistido | Codec | `chunkSize` público | Uso recomendado |
+| :--- | :--- | :--- | ---: | :--- |
+| Efficient Mode | `efficient` | Opus | 4096 | Economia de banda e música em LAN estável; 128 kbps. |
+| Balanced Mode | `balanced` | PCM 16-bit | 2048 | Equilíbrio entre estabilidade, banda e latência. |
+| Fast Mode | `fast` | PCM 16-bit | 1024 | Menor agrupamento; exige Wi-Fi estável. |
+
+O valor é gravado em `SharedPreferences` no arquivo lógico `app_settings`, pela chave `AudioMode`. Valores ausentes ou desconhecidos voltam ao padrão `efficient`. A troca enquanto o transmissor está ativo envia `ACTION_RESTART_PIPELINE`, reaproveitando a autorização de `MediaProjection` salva e reiniciando a pipeline sem nova confirmação visual.
+
+O tema claro/escuro é alternado pelo botão do cabeçalho, salvo pela chave `DarkTheme` e aplicado imediatamente. A seção `About` abre a página de releases do projeto no GitHub.
+
+### 9.3 GUI Android: receptor nativo
+
+Na tela `Receiver`, o usuário informa o IP do transmissor e toca em `Connect & Listen`. O app rejeita campo vazio e impede loopback para `localhost`, `127.0.0.1`, `::1` ou qualquer endereço encontrado nas interfaces locais do próprio aparelho. IPs aceitos são salvos em `receiver_prefs` (`last_ip` e `recent_ips`) e podem ser reutilizados pelo cartão `Recent Devices`; `Clear` remove apenas o conjunto de recentes.
+
+O estado visual acompanha `AudioReceiverService`: `Stopped` (`Receiver Disconnected`), `Connecting`, `Connected(ipAddress, codec)` e `Error(message)`. Ao conectar, o serviço mantém reprodução em foreground, negocia `/info`, cria `AudioTrack`, inicializa `MediaCodec` para Opus quando necessário e reconecta automaticamente após falhas com intervalo de 2 segundos. `Disconnect` envia `ACTION_STOP` e interrompe a reprodução.
+
+### 9.4 Cliente Web incorporado
+
+O HTML do receptor é gerado por `AudioStreamingService.getReceiverHtml()` e entregue em `GET /`. Ele inclui cabeçalho com alternância de tema, indicador de conexão, visualizador animado, botão `Connect Audio`/`Disconnect Audio`, modo de áudio, alerta de compatibilidade e link `About`. O tema é inicializado a partir de `localStorage.theme` ou da preferência do sistema.
+
+O modo Efficient usa `AudioDecoder`/WebCodecs e frames Opus com prefixo de tamanho Big-Endian de 2 bytes. Balanced e Fast interpretam PCM estéreo 16-bit em blocos alinhados a 4 bytes. Todos os modos usam Web Audio a 48 kHz e agendamento por `currentTime`/`nextPlayTime`; o descarte de catch-up usa 100 ms, 45 ms e 20 ms para Efficient, Balanced e Fast, respectivamente.
+
+O cliente Web ainda referencia Tailwind CDN, Google Fonts e Material Symbols. Portanto, o player não é totalmente independente da Internet para estilo e fontes, embora o áudio e os endpoints sejam locais; essa é uma pendência técnica registrada em `PLAN.md`.
+
+### 9.5 CLI de build (`build.bat`)
+
+O script deve ser executado na raiz do repositório:
+
+```powershell
+.\build.bat [release|debug]
+.\build.bat --help
+```
+
+Sem argumento, o modo é `release`. Apenas `release` e `debug` são aceitos; qualquer outro valor imprime ajuda e termina com erro. O script valida Java, usa `gradlew.bat` quando presente ou baixa o Gradle local `9.3.1` para `.tools/gradle`, executa `:app:assembleRelease` ou `:app:assembleDebug`, limpa nomes de APK antigos e copia os artefatos para `apks/`.
+
+No estado atual, o release gera até cinco arquivos conforme as divisões ABI: `ShareAudioMobile-universal.apk`, `ShareAudioMobile-arm64-v8a.apk`, `ShareAudioMobile-armeabi-v7a.apk`, `ShareAudioMobile-x86.apk` e `ShareAudioMobile-x86_64.apk`. O debug usa os nomes equivalentes com sufixo `-debug`. A assinatura de release usa `KEYSTORE_PATH`, `STORE_PASSWORD` e `KEY_PASSWORD` quando configuradas; sem elas, cai para `debug.keystore`, o que é apropriado para testes locais, não para distribuição.
+
+`build.bat help`, `build.bat --help` e `build.bat -h` mostram a mesma ajuda. O modo `debug` é destinado a testes e pode ter restrições em alguns Android TV; o modo `release` é minificado e usa shrinking de recursos.
+
+### 9.6 Estados, ações e extras para integração
+
+| Componente | Ação | Extras | Efeito |
+| :--- | :--- | :--- | :--- |
+| `AudioStreamingService` | `ACTION_START` | `EXTRA_RESULT_CODE`, `EXTRA_RESULT_DATA` | Inicia foreground, projeção, captura e servidor. |
+| `AudioStreamingService` | `ACTION_STOP` | Nenhum | Para toda a pipeline e encerra clientes. |
+| `AudioStreamingService` | `ACTION_RESTART_PIPELINE` | Nenhum | Reinicia a pipeline com a autorização salva. |
+| `AudioReceiverService` | `ACTION_START` | `EXTRA_IP` | Inicia sonda, negociação e reprodução/reconexão. |
+| `AudioReceiverService` | `ACTION_STOP` | Nenhum | Cancela o receptor e libera áudio/rede. |
+
+Essas ações são contratos internos da aplicação, não endpoints públicos; a comunicação de rede pública permanece em `33777`, pelas rotas `/`, `/info` e `/stream` ou pelo cabeçalho nativo `SAL1`.
+
+---
+
+## 📘 10. Referência detalhada da GUI Android e do CLI de build
+
+Esta seção reúne a referência operacional detalhada da GUI e do CLI. A documentação histórica não é substituída: quando um changelog registra uma alteração antiga, ele continua sendo a fonte da evolução temporal; esta seção descreve o comportamento presente no código.
+
+### 10.1 Mapa da interface Android
+
+| Tela ou componente | Fonte principal | Responsabilidade |
+| :--- | :--- | :--- |
+| `MainActivity` | `app/src/main/java/.../MainActivity.kt` | Permissão, navegação, tema e integração com serviços. |
+| `TransmitterScreen` | `MainActivity.kt` | Iniciar/parar captura, exibir estado, IP, URL, clientes e QR Code. |
+| `ReceiverScreen` | `MainActivity.kt` | Informar IP, conectar/desconectar, mostrar recentes e dicas de LAN. |
+| `SettingsScreen` | `MainActivity.kt` | Escolher Efficient, Balanced ou Fast e abrir About. |
+| `BottomNavBar` | `MainActivity.kt` | Navegação inferior no retrato. |
+| `NavigationRail` | `MainActivity.kt` | Navegação lateral no paisagem e no uso com TV/controle remoto. |
+| `AudioStreamingService` | `AudioStreamingService.kt` | Foreground service de captura e transmissão. |
+| `AudioReceiverService` | `AudioReceiverService.kt` | Foreground service de recepção e reprodução. |
+
+### 10.2 Navegação e tema
+
+A aba inicial é `Transmitter`. As três abas são selecionadas pelos valores internos `transmitter`, `receiver` e `settings`. No retrato, `Scaffold` combina `Header`, conteúdo animado e `BottomNavBar`; no paisagem, uma `Row` combina `NavigationRail` e conteúdo animado.
+
+O botão de tema grava um booleano em `AppPreferences`: nome do arquivo de preferências `app_settings`, chave `DarkTheme` e padrão `false`. O conteúdo é recomposto imediatamente. O comportamento é local ao dispositivo e não depende da página Web, que possui seu próprio `localStorage.theme`.
+
+### 10.3 Transmitter: ações do usuário
+
+#### Iniciar
+
+`Start Streaming` executa a seguinte cadeia:
+
+1. Solicita `RECORD_AUDIO`.
+2. Solicita também `POST_NOTIFICATIONS` em API 33+.
+3. Abre a autorização `MediaProjection`.
+4. Em caso de aprovação, inicia `AudioStreamingService` em foreground com `ACTION_START`, `EXTRA_RESULT_CODE` e `EXTRA_RESULT_DATA`.
+5. O serviço abre `ServerSocket` na porta `33777`, cria a captura e atualiza a GUI para `Streaming`.
+
+Se o usuário negar gravação, a ação não continua. Se negar a projeção, a interface recebe a mensagem de erro correspondente ao serviço. O serviço não deve ser tratado como iniciado só porque o botão foi pressionado: o estado `Starting` representa a janela entre pedido e disponibilidade real do servidor.
+
+#### Durante o streaming
+
+Quando `State.Streaming` está disponível, a tela mostra:
+
+- `IP ADDRESS`: endereço IPv4 selecionado pelo serviço;
+- `STREAM URL`: URL base `http://<ip>:33777` usada para abrir o player Web;
+- `Clients Connected`: quantidade de clientes registrados em `/stream` ou no socket SAL1;
+- ação de copiar IP e URL para a área de transferência;
+- ação de compartilhar a URL por `Intent.ACTION_SEND`;
+- QR Code da URL, ampliável por toque.
+
+O cartão QR informa que o cliente deve estar na mesma rede Wi-Fi. O QR Code é criado por ZXing e retorna bitmap nulo se a geração falhar; a interface simplesmente não desenha a imagem nesse caso.
+
+#### Parar
+
+`Stop Streaming` envia `AudioStreamingService.ACTION_STOP`. A limpeza fecha o `ServerSocket`, todos os clientes ativos, `AudioRecord`, `MediaCodec` e `MediaProjection`, além de zerar o contador de clientes. A notificação foreground oferece a mesma ação `Stop`.
+
+### 10.4 Settings: contrato dos modos
+
+Cada cartão grava um `AudioMode` e, se o serviço estiver em `Streaming`, envia `ACTION_RESTART_PIPELINE`. O reinício usa os dados de projeção salvos; não é necessário pedir autorização novamente.
+
+| Modo | `publicValue` | `codec` | `bitrate` | `chunkSize` | SAL1 byte 5 | SAL1 byte 6 |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: |
+| Efficient Mode | `efficient` | `opus` | 128000 | 4096 | 3 | 2 |
+| Balanced Mode | `balanced` | `pcm` | 1536000 | 2048 | 1 | 1 |
+| Fast Mode | `fast` | `pcm` | 1536000 | 1024 | 2 | 1 |
+
+O bitrate PCM é a taxa nominal de 48.000 amostras/s × 2 canais × 2 bytes/amostra × 8 bits, ou 1.536.000 bps. A escolha Efficient alimenta o encoder Opus com blocos de 3.840 bytes (20 ms de PCM estéreo) e publica os frames com prefixo de comprimento de dois bytes; `chunkSize=4096` permanece como parâmetro de pacote máximo/metadado público.
+
+### 10.5 Receiver: conexão, histórico e segurança
+
+O campo aceita o IP do transmissor. O botão não conecta com campo em branco. Antes de criar o serviço, a atividade compara o valor com loopback e com os endereços das interfaces locais para evitar que o receptor se conecte ao próprio transmissor.
+
+Os dados do receptor ficam separados em `receiver_prefs`:
+
+| Chave | Conteúdo |
+| :--- | :--- |
+| `last_ip` | Último IP salvo, carregado ao abrir a tela. |
+| `recent_ips` | Conjunto de IPs anteriores, exibido ordenado. |
+
+Selecionar um item recente apenas preenche o campo. `Clear` remove `recent_ips`, mas não remove `last_ip`; o último IP ainda pode reaparecer no campo ao recriar a tela.
+
+Os estados exibidos são:
+
+| Estado | Texto | Significado |
+| :--- | :--- | :--- |
+| `Stopped` | Receiver Disconnected | Não há job ativo. |
+| `Connecting` | Connecting... | Sonda, preparação ou tentativa de reconexão. |
+| `Connected(ip, codec)` | Connected & Listening | Áudio negociado e reprodução iniciada. |
+| `Error(message)` | Connection Failed | Falha exibida ao usuário e registrada no serviço. |
+
+Depois de uma perda de rede, o receptor limpa a saída de áudio, atualiza a notificação e aguarda 2 segundos antes de tentar novamente. A ação `Disconnect` cancela esse ciclo.
+
+### 10.6 Página Web servida pelo transmissor
+
+#### Rotas
+
+| Rota | Método | Resposta |
+| :--- | :--- | :--- |
+| `/` ou `/?...` | `GET` | HTML embutido do player. |
+| `/info` | `GET` | JSON de metadados e contagem de clientes; fecha a conexão. |
+| `/stream...` | `GET` | Corpo binário contínuo, sem cache, mantendo a conexão aberta. |
+| qualquer outra | `GET` | `404` com corpo vazio. |
+
+As rotas HTTP e o protocolo SAL1 compartilham a porta `33777`. O detector do servidor espera até 150 ms por dados; prefixo `GET ` indica HTTP, enquanto silêncio ou uma conexão que não começa com `GET ` é tratada como cliente nativo.
+
+#### Controles Web
+
+O cliente Web mantém `isStreaming`, `audioContext`, `audioDecoder`, `reader`, `nextPlayTime` e o ciclo do visualizador. O botão conecta por `fetch('/stream')`, mostra o hostname na área `Network`, exibe o modo atual em `Audio Mode` e começa a animação de sete barras. Ao desconectar, cancela o reader, fecha decoder/contexto e restaura o estado visual.
+
+O Efficient depende de `AudioDecoder` em contexto HTTP local. Quando a API não existe, o alerta instrui o usuário a trocar para Balanced ou Fast. Balanced e Fast usam PCM e não dependem do `AudioDecoder`.
+
+### 10.7 Ações de serviço para integração local
+
+As ações abaixo são `Intent` internos e não formam uma API pública remota:
+
+```text
+AudioStreamingService.ACTION_START
+  EXTRA_RESULT_CODE
+  EXTRA_RESULT_DATA
+
+AudioStreamingService.ACTION_STOP
+AudioStreamingService.ACTION_RESTART_PIPELINE
+
+AudioReceiverService.ACTION_START
+  EXTRA_IP
+
+AudioReceiverService.ACTION_STOP
+```
+
+O manifesto mantém ambos os serviços não exportados (`android:exported="false"`). Integrações externas devem usar a GUI ou o protocolo de rede; não devem presumir que podem iniciar os serviços de outro aplicativo.
+
+### 10.8 CLI de build e artefatos
+
+```powershell
+.\build.bat                 # release padrão
+.\build.bat release         # release explícito
+.\build.bat debug           # debug
+.\build.bat --help         # ajuda
+```
+
+O script prepara Gradle 9.3.1, verifica Java, executa a variante selecionada e copia os APKs para `apks`. Em release, os nomes normalizados correspondem ao universal e às quatro ABIs. Em debug, recebem `-debug`. A assinatura de produção depende de `KEYSTORE_PATH`, `STORE_PASSWORD` e `KEY_PASSWORD`; a ausência dessas variáveis usa a chave local de fallback.
+
+### 10.9 Checklist de documentação e validação
+
+- [ ] Confirmar a URL exibida e a URL gerada pelo QR Code na mesma LAN.
+- [ ] Confirmar todos os três modos em navegador Chromium compatível.
+- [ ] Testar `/info` antes e durante `/stream` e conferir `connectedClients`.
+- [ ] Testar receptor nativo Android em HTTP e em servidor SAL1 externo.
+- [ ] Testar reconexão após desligar e religar o transmissor.
+- [ ] Testar `ACTION_RESTART_PIPELINE` para cada modo enquanto há clientes conectados.
+- [ ] Validar os cinco APKs release quando todas as ABIs estiverem disponíveis.
+- [ ] Revisar `docs/FIX.md` antes de alterar a implementação.

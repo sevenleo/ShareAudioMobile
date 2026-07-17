@@ -72,3 +72,22 @@ $env:STORE_PASSWORD = "senha-da-keystore"
 $env:KEY_PASSWORD = "senha-da-chave"
 .\build.bat
 ```
+
+---
+
+## 📘 Referência operacional atual do `build.bat`
+
+O script aceita somente `release` e `debug` como argumentos posicionais. A ausência de argumento equivale a `release`; `help`, `--help` e `-h` exibem a ajuda. Um tipo diferente é inválido e não inicia o Gradle.
+
+O Gradle exigido pelo script é exatamente `9.3.1`. Se `gradlew.bat` estiver na raiz, ele tem prioridade. Caso contrário, o script baixa e extrai o Gradle para `.tools\gradle\gradle-9.3.1` e usa o executável local. A primeira execução pode exigir Internet; compilações posteriores podem usar o cache local de dependências.
+
+O módulo Android declara `minSdk = 29`, `compileSdk = 34`, `versionCode = 7` e `versionName = 1.7.4`. O release aplica R8, remove recursos não usados e cria ABI splits para `armeabi-v7a`, `arm64-v8a`, `x86` e `x86_64`, além do universal. O script copia cada APK gerado e normaliza o nome para `ShareAudioMobile-*` em `apks/`.
+
+### Diagnóstico de falhas do CLI
+
+- `Java was not found`: instale JDK 17+ ou defina `JAVA_HOME` apontando para uma instalação que contenha `bin\java.exe`.
+- `JAVA_HOME is set but invalid`: corrija a variável; o script não ignora um `JAVA_HOME` inválido.
+- Falha ao baixar Gradle: verifique Internet, proxy e permissão de escrita em `.tools\gradle`.
+- `Invalid build type`: use `release`, `debug` ou `--help`.
+- `No ... APK files found`: examine o erro anterior do Gradle e confira `app\build\outputs\apk\<variant>`.
+- Release assinado com `debug.keystore`: configure as três variáveis de produção antes da compilação se o APK for distribuído.

@@ -11,6 +11,11 @@ This file records the history of changes, improvements, optimizations, and bug f
   * Added density-specific square TV launcher icons (`ic_tv_icon.png`) for launchers that display an app icon instead of the full banner.
   * Kept the mobile launcher entry on `MainActivity` unchanged and moved the TV launcher entry to `.TvLauncherActivity` as an `activity-alias` targeting the same `MainActivity`.
 
+### 📚 Documentation Audit
+* Consolidated the current GUI and CLI reference into section 10 of [`README.md`](README.md), including Android screen states, service actions, audio mode values, Web routes and build outputs.
+* Added [`FIX.md`](FIX.md) with implementation tasks discovered while comparing the documentation to the current Kotlin, manifest and batch-script behavior. No application code was changed by this documentation pass.
+* Clarified that the Web client still uses external Tailwind, Google Fonts and Material Symbols resources; removing those dependencies remains pending work.
+
 ## [v1.7.4] - 2026-07-09 (Android TV Launcher Fix)
 ### 📺 Android TV Integration
 * **Intent-Filter Split:**

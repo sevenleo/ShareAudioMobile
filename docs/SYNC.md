@@ -85,3 +85,38 @@ Tanto em conexões HTTP quanto Socket TCP puro, a desconexão é detectada pelo 
    - Atualiza o estado da UI para `Connecting` e tenta reconectar em loop a cada 2 segundos.
 2. **Transmissor (`AudioStreamingService.kt`):**
    - Se ocorrer falha ou queda de escrita no socket de um cliente ativo, o transmissor captura a exceção de I/O, remove o cliente da lista `activeClients`, atualiza o contador e fecha o socket do cliente com segurança.
+
+---
+
+## ✅ 5. Contrato efetivamente implementado
+
+O receptor Android atual sempre inicia a sonda enviando `GET /info HTTP/1.1\r\n\r\n`. Assim, ao falar com o transmissor Android deste repositório, a negociação normal é HTTP; a ramificação SAL1 do receptor existe para servidores que aceitam uma conexão silenciosa e respondem com o cabeçalho binário. Em uma segunda conexão, o receptor HTTP chama `GET /stream`; em uma conexão SAL1, abre um socket novo, consome 16 bytes e só então lê o áudio.
+
+### Campos de `/info`
+
+Quando o transmissor está ativo, a resposta JSON é construída com estes campos:
+
+| Campo | Tipo | Valores atuais |
+| :--- | :--- | :--- |
+| `status` | string | `streaming` |
+| `connectedClients` | inteiro | quantidade atual de clientes registrados |
+| `sampleRate` | inteiro | `48000` |
+| `channels` | inteiro | `2` |
+| `codec` | string | `pcm` ou `opus` |
+| `audioMode` | string | `balanced`, `fast` ou `efficient` |
+| `bitrate` | inteiro | `1536000` para PCM ou `128000` para Opus |
+| `chunkSize` | inteiro | `2048`, `1024` ou `4096` |
+
+`chunkSize` é um parâmetro de descrição do modo. Para Opus, o fluxo não é dividido pelo valor como PCM: cada pacote é precedido pelo tamanho real do frame em dois bytes Big-Endian. Para PCM, o receptor deve tratar o TCP como fluxo contínuo e não presumir que cada chamada de `read()` corresponda a um chunk completo.
+
+### Contrato de leitura
+
+- HTTP `/stream`: consumir exatamente o corpo binário após os cabeçalhos; não interpretar `Content-Length`, porque a resposta é contínua.
+- PCM: agrupar bytes até múltiplo de 4, pois cada amostra estéreo 16-bit ocupa 4 bytes.
+- Opus: acumular até possuir os 2 bytes de comprimento e o payload integral; um `read()` parcial é normal.
+- SAL1: validar `SAL1`, versão, codec, canais, bytes por amostra e taxa de amostragem antes de tocar o fluxo.
+- Em todas as conexões: tratar EOF e erro de escrita/leitura como desconexão, liberar recursos e aplicar a política de reconexão do cliente.
+
+### Observação sobre buffers
+
+`STREAM_BUFFER_SIZE_OPUS = 512` e `STREAM_BUFFER_SIZE_PCM = 8192` são buffers de leitura de rede do receptor, não o tamanho do frame de áudio nem o tamanho do buffer de `AudioTrack`. O `AudioTrack` é criado com `(getMinBufferSize * 2).coerceAtLeast(16384)`.
