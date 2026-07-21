@@ -5,16 +5,17 @@ This file records the history of changes, improvements, optimizations, and bug f
 ---
 
 ## [Unreleased]
-### 📺 Android TV Launcher Assets
-* **Raster TV banner and icon:**
-  * Replaced the Android TV launcher banner reference with density-specific PNG assets (`ic_tv_banner.png`) that include the `ShareAudioMobile` name and follow the 16:9 TV banner sizes.
-  * Added density-specific square TV launcher icons (`ic_tv_icon.png`) for launchers that display an app icon instead of the full banner.
-  * Kept the mobile launcher entry on `MainActivity` unchanged and moved the TV launcher entry to `.TvLauncherActivity` as an `activity-alias` targeting the same `MainActivity`.
 
-### 📚 Documentation Audit
-* Consolidated the current GUI and CLI reference into section 10 of [`README.md`](README.md), including Android screen states, service actions, audio mode values, Web routes and build outputs.
-* Added [`FIX.md`](FIX.md) with implementation tasks discovered while comparing the documentation to the current Kotlin, manifest and batch-script behavior. No application code was changed by this documentation pass.
-* Clarified that the Web client still uses external Tailwind, Google Fonts and Material Symbols resources; removing those dependencies remains pending work.
+## [v1.7.5] - 2026-07-20 (Full English Documentation Translation)
+### 📚 Documentation & Project Identity
+* **100% English Translation:**
+  * Translated all project documentation files (`README.md`, `BUILD.md`, `SYNC.md`, `TV.md`, `FIX.md`, and `CHANGELOG.md`) into professional, clear English.
+  * Updated build configuration versioning to `v1.7.5` (`versionCode = 8`).
+* **Android TV Launcher Assets & Reference Audit:**
+  * Replaced the Android TV launcher banner reference with density-specific PNG assets (`ic_tv_banner.png`) that include the `ShareAudioMobile` name and follow 16:9 TV banner dimensions.
+  * Added density-specific square TV launcher icons (`ic_tv_icon.png`).
+  * Moved the TV launcher entry to `.TvLauncherActivity` as an `activity-alias`.
+  * Consolidated GUI/CLI references into section 10 of [`README.md`](README.md) and added [`FIX.md`](FIX.md).
 
 ## [v1.7.4] - 2026-07-09 (Android TV Launcher Fix)
 ### 📺 Android TV Integration
@@ -95,7 +96,7 @@ This file records the history of changes, improvements, optimizations, and bug f
 
 ### 🐛 Android TV Compatibility Fixes
 * **Eliminated `android:debuggable="true"` Flag:**
-  * Switched to release builds to prevent the Android Gradle Plugin from injecting the `debuggable` attribute, which many Android TV firmwares (including LEAP-S1 / Android TV OS 14) reject during sideloaded APK installation with the error "Ocorreu um problema ao analisar o pacote".
+  * Switched to release builds to prevent the Android Gradle Plugin from injecting the `debuggable` attribute, which many Android TV firmwares (including LEAP-S1 / Android TV OS 14) reject during sideloaded APK installation with the error "There was a problem parsing the package" ("Ocorreu um problema ao analisar o pacote").
 * **Corrected `minSdk` from 23 to 29:**
   * The app requires `AudioPlaybackCaptureConfiguration` (Android 10 / API 29). The previous `minSdk = 23` was misleading and could cause install-time validation failures on strict parsers.
 * **Legacy JNI Packaging:**
@@ -117,7 +118,7 @@ This file records the history of changes, improvements, optimizations, and bug f
 * **Android TV OS 14 Support:**
   * Downgraded `compileSdk` from `36` (Android 16 preview) to `34` (Android 14 stable) in [build.gradle.kts](../app/build.gradle.kts).
   * Downgraded `coreKtx` to `1.13.1` and `activityCompose` to `1.9.3` in [libs.versions.toml](../gradle/libs.versions.toml) to support `compileSdk = 34`.
-  * This resolves XML/resource parsing failures ("Ocorreu um problema ao analisar o pacote") on Android TV OS 14 devices caused by compiling against developer preview SDK resources.
+  * This resolves XML/resource parsing failures ("There was a problem parsing the package") on Android TV OS 14 devices caused by compiling against developer preview SDK resources.
 
 ## [v1.5.0] - 2026-07-07 (Resilient Reconnection Loop & Branding Update)
 ### 🔄 Seamless Native Reconnection System

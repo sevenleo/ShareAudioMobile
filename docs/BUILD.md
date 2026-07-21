@@ -1,34 +1,34 @@
-# Como Compilar o Projeto (BUILD.md)
+# How to Build the Project (BUILD.md)
 
-Este guia explica como compilar o código-fonte do **ShareAudioMobile** localmente no Windows utilizando o script de automação **`build.bat`**. 
+This guide explains how to build the **ShareAudioMobile** source code locally on Windows using the **`build.bat`** automation script.
 
-O processo está configurado para gerar APKs **altamente otimizados (tamanho reduzido de ~52.7 MB para ~5.3 MB)** através de minificação de código (R8) e divisão por arquitetura (ABI Splits).
-
----
-
-## 🛠️ Requisitos Prévios
-
-1. **Java JDK 17** ou superior instalado e configurado no seu sistema.
-   * *Dica: Se você tiver o Android Studio instalado, o JDK já está disponível.*
-2. **Variável de Ambiente `JAVA_HOME`** configurada apontando para o seu JDK (opcional, mas recomendado).
-3. **Conexão com a Internet** (apenas na primeira compilação para baixar as dependências e o Gradle).
+The process is configured to generate **highly optimized APKs (size reduced from ~52.7 MB to ~5.3 MB)** through code minification (R8) and architecture splits (ABI Splits).
 
 ---
 
-## ⌨️ Como Compilar
+## 🛠️ Prerequisites
 
-Abra o terminal (PowerShell ou Prompt de Comando) na raiz do projeto e execute os comandos abaixo:
+1. **Java JDK 17** or higher installed and configured on your system.
+   * *Tip: If you have Android Studio installed, JDK is already available.*
+2. **`JAVA_HOME` Environment Variable** configured pointing to your JDK (optional, but recommended).
+3. **Internet Connection** (only during the first build to download dependencies and Gradle).
 
-### 1. Compilação Otimizada de Release (Recomendada)
-Esta opção gera os APKs finais minificados e divididos por arquitetura para consumir o menor espaço possível no dispositivo.
+---
+
+## ⌨️ How to Build
+
+Open the terminal (PowerShell or Command Prompt) at the root of the project and execute the commands below:
+
+### 1. Optimized Release Build (Recommended)
+This option generates minified final APKs split by architecture to consume the minimum possible space on the device.
 
 ```powershell
 .\build.bat
 ```
-*(ou `.\build.bat release`)*
+*(or `.\build.bat release`)*
 
-### 2. Compilação de Debug (Desenvolvimento)
-Use esta opção apenas para testar e debugar rapidamente no emulador ou cabo USB. Ela não aplica otimizações de tamanho.
+### 2. Debug Build (Development)
+Use this option only to quickly test and debug on an emulator or via USB cable. It does not apply size optimizations.
 
 ```powershell
 .\build.bat debug
@@ -36,58 +36,58 @@ Use esta opção apenas para testar e debugar rapidamente no emulador ou cabo US
 
 ---
 
-## 📦 O que o `build.bat` faz automaticamente?
+## 📦 What does `build.bat` do automatically?
 
-1. **Verificação de Ambiente**: Verifica se o Java está disponível e se o Gradle está configurado. Se o wrapper (`gradlew.bat`) estiver ausente, ele baixa a versão correta do Gradle de forma automática para a pasta `.tools/`.
-2. **Minificação & Shrinking (R8)**: Remove todo o código e recursos não utilizados das bibliotecas importadas (como o pacote pesado de ícones do Material Design), reduzindo drasticamente o tamanho final do APK.
-3. **Divisão por Arquitetura (ABI Splits)**: Gera APKs individuais para cada processador, evitando que pacotes de arquivos de outras arquiteturas fiquem guardados no dispositivo sem necessidade.
-4. **Assinatura Local**: Assina os pacotes de Release com a chave `debug.keystore` do projeto de forma automática caso não haja chaves de produção definidas.
+1. **Environment Verification**: Verifies whether Java is available and Gradle is configured. If the wrapper (`gradlew.bat`) is missing, it automatically downloads the correct Gradle version into the `.tools/` folder.
+2. **Minification & Shrinking (R8)**: Removes all unused code and resources from imported libraries (such as the heavy Material Design icons package), drastically reducing the final APK size.
+3. **Architecture Splitting (ABI Splits)**: Generates individual APKs for each CPU architecture, preventing unused binaries for other architectures from taking up space on the device.
+4. **Local Signing**: Automatically signs Release packages with the project's `debug.keystore` if production keys are not defined.
 
 ---
 
-## 📂 Arquivos Gerados (`apks/`)
+## 📂 Generated Files (`apks/`)
 
-Após a conclusão da compilação de **Release**, todos os APKs otimizados serão copiados para a pasta **`apks/`** na raiz do projeto:
+After completing the **Release** build, all optimized APKs will be copied to the **`apks/`** directory at the project root:
 
-| Arquivo | Descrição / Arquitetura | Tamanho Médio |
+| File | Description / Architecture | Average Size |
 | :--- | :--- | :---: |
-| **`ShareAudioMobile-universal.apk`** | Compatível com todos os aparelhos (Fallback universal). | **~5.33 MB** |
-| **`ShareAudioMobile-arm64-v8a.apk`** | Otimizado para processadores ARM 64-bit modernos (celulares e TVs). | **~5.31 MB** |
-| **`ShareAudioMobile-armeabi-v7a.apk`** | Otimizado para processadores ARM 32-bit (TVs mais antigas). | **~5.31 MB** |
-| **`ShareAudioMobile-x86.apk`** | Otimizado para emuladores e dispositivos Intel 32-bit. | **~5.31 MB** |
-| **`ShareAudioMobile-x86_64.apk`** | Otimizado para emuladores e dispositivos Intel 64-bit. | **~5.31 MB** |
+| **`ShareAudioMobile-universal.apk`** | Compatible with all devices (Universal fallback). | **~5.33 MB** |
+| **`ShareAudioMobile-arm64-v8a.apk`** | Optimized for modern 64-bit ARM processors (smartphones and TVs). | **~5.31 MB** |
+| **`ShareAudioMobile-armeabi-v7a.apk`** | Optimized for 32-bit ARM processors (older TVs). | **~5.31 MB** |
+| **`ShareAudioMobile-x86.apk`** | Optimized for 32-bit Intel emulators and devices. | **~5.31 MB** |
+| **`ShareAudioMobile-x86_64.apk`** | Optimized for 64-bit Intel emulators and devices. | **~5.31 MB** |
 
 > [!TIP]
-> Para economizar o máximo de espaço na sua Android TV, instale a versão específica da arquitetura do seu processador (geralmente `arm64-v8a` ou `armeabi-v7a`).
+> To save maximum space on your Android TV, install the specific version matching your processor architecture (usually `arm64-v8a` or `armeabi-v7a`).
 
 ---
 
-## 🔒 Configurando Assinatura de Produção (Opcional)
+## 🔒 Configuring Production Signing (Optional)
 
-Se você preferir assinar a versão de Release com sua própria chave de produção em vez da chave de debug padrão, defina as seguintes variáveis de ambiente no terminal antes de executar o script:
+If you prefer to sign the Release version with your own production keystore instead of the default debug key, set the following environment variables in the terminal before running the script:
 
 ```powershell
-$env:KEYSTORE_PATH = "C:\caminho\para\sua\chave.jks"
-$env:STORE_PASSWORD = "senha-da-keystore"
-$env:KEY_PASSWORD = "senha-da-chave"
+$env:KEYSTORE_PATH = "C:\path\to\your\key.jks"
+$env:STORE_PASSWORD = "keystore-password"
+$env:KEY_PASSWORD = "key-password"
 .\build.bat
 ```
 
 ---
 
-## 📘 Referência operacional atual do `build.bat`
+## 📘 Current Operational Reference for `build.bat`
 
-O script aceita somente `release` e `debug` como argumentos posicionais. A ausência de argumento equivale a `release`; `help`, `--help` e `-h` exibem a ajuda. Um tipo diferente é inválido e não inicia o Gradle.
+The script accepts only `release` and `debug` as positional arguments. Omitting arguments defaults to `release`; `help`, `--help`, and `-h` display help information. Any other type is invalid and will not launch Gradle.
 
-O Gradle exigido pelo script é exatamente `9.3.1`. Se `gradlew.bat` estiver na raiz, ele tem prioridade. Caso contrário, o script baixa e extrai o Gradle para `.tools\gradle\gradle-9.3.1` e usa o executável local. A primeira execução pode exigir Internet; compilações posteriores podem usar o cache local de dependências.
+The Gradle version required by the script is exactly `9.3.1`. If `gradlew.bat` exists at the root, it takes priority. Otherwise, the script downloads and extracts Gradle to `.tools\gradle\gradle-9.3.1` and uses the local executable. The first run may require an Internet connection; subsequent builds can use the local dependency cache.
 
-O módulo Android declara `minSdk = 29`, `compileSdk = 34`, `versionCode = 7` e `versionName = 1.7.4`. O release aplica R8, remove recursos não usados e cria ABI splits para `armeabi-v7a`, `arm64-v8a`, `x86` e `x86_64`, além do universal. O script copia cada APK gerado e normaliza o nome para `ShareAudioMobile-*` em `apks/`.
+The Android module declares `minSdk = 29`, `compileSdk = 34`, `versionCode = 8`, and `versionName = 1.7.5`. The release build applies R8, removes unused resources, and creates ABI splits for `armeabi-v7a`, `arm64-v8a`, `x86`, and `x86_64`, as well as universal. The script copies each generated APK and normalizes the filename to `ShareAudioMobile-*` inside `apks/`.
 
-### Diagnóstico de falhas do CLI
+### CLI Troubleshooting Diagnostics
 
-- `Java was not found`: instale JDK 17+ ou defina `JAVA_HOME` apontando para uma instalação que contenha `bin\java.exe`.
-- `JAVA_HOME is set but invalid`: corrija a variável; o script não ignora um `JAVA_HOME` inválido.
-- Falha ao baixar Gradle: verifique Internet, proxy e permissão de escrita em `.tools\gradle`.
-- `Invalid build type`: use `release`, `debug` ou `--help`.
-- `No ... APK files found`: examine o erro anterior do Gradle e confira `app\build\outputs\apk\<variant>`.
-- Release assinado com `debug.keystore`: configure as três variáveis de produção antes da compilação se o APK for distribuído.
+- `Java was not found`: Install JDK 17+ or set `JAVA_HOME` pointing to an installation containing `bin\java.exe`.
+- `JAVA_HOME is set but invalid`: Fix the environment variable; the script does not ignore an invalid `JAVA_HOME`.
+- Gradle download failure: Check Internet connection, proxy settings, and write permissions in `.tools\gradle`.
+- `Invalid build type`: Use `release`, `debug`, or `--help`.
+- `No ... APK files found`: Examine the preceding Gradle error output and check `app\build\outputs\apk\<variant>`.
+- Release signed with `debug.keystore`: Configure the three production environment variables prior to compilation if distributing the APK.

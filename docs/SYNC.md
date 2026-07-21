@@ -1,122 +1,122 @@
-# 📡 Guia Técnico de Conexão e Sincronização (SYNC.md)
+# 📡 Connection and Synchronization Technical Guide (SYNC.md)
 
-Este documento detalha o funcionamento da conexão, do pareamento e da desconexão entre os dispositivos no **ShareAudioMobile**, além de indicar como localizar e customizar esses parâmetros para estudos ou testes futuros.
+This document details the operation of connection, pairing, and disconnection between devices in **ShareAudioMobile**, as well as indicating how to locate and customize these parameters for future study or testing.
 
-Toda a lógica de sincronização de rede foi centralizada em **[`NetworkSyncManager.kt`](../app/src/main/java/com/sevenleo/shareaudiomobile/NetworkSyncManager.kt)**, enquanto os valores públicos de `AudioMode` (`balanced`, `fast`, `efficient`) ficam em **[`AudioMode.kt`](../app/src/main/java/com/sevenleo/shareaudiomobile/AudioMode.kt)**.
+All network synchronization logic is centralized in **[`NetworkSyncManager.kt`](../app/src/main/java/com/sevenleo/shareaudiomobile/NetworkSyncManager.kt)**, while public `AudioMode` values (`balanced`, `fast`, `efficient`) are in **[`AudioMode.kt`](../app/src/main/java/com/sevenleo/shareaudiomobile/AudioMode.kt)**.
 
 ---
 
-## 🛠️ 1. Localização dos Parâmetros no Código
+## 🛠️ 1. Parameter Locations in Code
 
-Para alterar qualquer parâmetro de sincronização ou pareamento, modifique as constantes no arquivo **[`NetworkSyncManager.kt`](../app/src/main/java/com/sevenleo/shareaudiomobile/NetworkSyncManager.kt)**:
+To alter any synchronization or pairing parameter, modify the constants in **[`NetworkSyncManager.kt`](../app/src/main/java/com/sevenleo/shareaudiomobile/NetworkSyncManager.kt)**:
 
-| Constante | Valor Padrão | Descrição |
+| Constant | Default Value | Description |
 | :--- | :--- | :--- |
-| `PORT` | `33777` | Porta TCP do servidor de streaming e sonda. |
-| `PROBE_TIMEOUT_MS` | `3000` (3s) | Tempo limite para a sonda inicial (`/info`). |
-| `CONNECTION_TIMEOUT_MS` | `5000` (5s) | Tempo limite para conectar à rota de áudio (`/stream`). |
-| `SERVER_DETECTION_DELAY_MS` | `150L` (150ms) | Janela de detecção silenciosa do cliente no transmissor (Evita NSO/Socket Tainting). |
-| `STREAM_BUFFER_SIZE_OPUS` | `512` bytes | Buffer de leitura de rede para o decodificador Opus móvel. |
-| `STREAM_BUFFER_SIZE_PCM` | `8192` bytes | Buffer de leitura de rede para fluxos PCM. |
-| `SAL1_HEADER_SIZE` | `16` bytes | Tamanho em bytes do cabeçalho binário customizado `SAL1`. |
+| `PORT` | `33777` | TCP port for streaming server and probe. |
+| `PROBE_TIMEOUT_MS` | `3000` (3s) | Read timeout for initial probe (`/info`). |
+| `CONNECTION_TIMEOUT_MS` | `5000` (5s) | Connection timeout for audio route (`/stream`). |
+| `SERVER_DETECTION_DELAY_MS` | `150L` (150ms) | Silent client detection window on transmitter (Prevents NSO/Socket Tainting). |
+| `STREAM_BUFFER_SIZE_OPUS` | `512` bytes | Network read buffer size for mobile Opus decoder. |
+| `STREAM_BUFFER_SIZE_PCM` | `8192` bytes | Network read buffer size for PCM streams. |
+| `SAL1_HEADER_SIZE` | `16` bytes | Byte size of custom `SAL1` binary header. |
 
 ---
 
-## 📡 2. Como Funciona a Conexão (Fluxo Completo)
+## 📡 2. How Connection Works (Full Flow)
 
-A negociação de protocolo e pareamento entre dispositivos ocorre em 4 fases:
+Protocol negotiation and pairing between devices occurs in 4 phases:
 
 ```
-  RECEPTOR (Mobile/Desktop)                     TRANSMISSOR (Mobile/Desktop)
+  RECEIVER (Mobile/Desktop)                     TRANSMITTER (Mobile/Desktop)
            │                                                │
-           │ ─── 1. Sonda HTTP: GET /info (Porta 33777) ──> │
-           │                                                │ (Lógica available() 150ms)
-           │ <── 2. Resposta HTTP JSON (Ex: codec=pcm) ──── │
+           │ ─── 1. HTTP Probe: GET /info (Port 33777) ───> │
+           │                                                │ (available() 150ms logic)
+           │ <── 2. HTTP JSON Response (e.g., codec=pcm) ── │
            │                                                │
-           │ ─── 3. Inicia Fluxo: GET /stream ────────────> │
-           │                                                │ (Adiciona à lista de clientes)
-           │ <── 4. Transmissão Contínua (PCM/Opus) ─────── │
+           │ ─── 3. Start Stream: GET /stream ────────────> │
+           │                                                │ (Adds to active client list)
+           │ <── 4. Continuous Transmission (PCM/Opus) ──── │
 ```
 
-### Fase 1: A Sonda (Probe / Handshake)
-O receptor inicia conectando-se à porta `33777` e enviando um cabeçalho simples: `"GET /info HTTP/1.1\r\n\r\n"`.
-- O Transmissor recebe a conexão e aguarda até **`SERVER_DETECTION_DELAY_MS`** (150ms) sem bloquear o soquete por timeout.
-- Como o transmissor recebe dados imediatamente (`"GET "`), ele identifica o cliente como HTTP.
-- O transmissor responde enviando o JSON de metadados (`sampleRate`, `channels`, `codec`, `audioMode`, `bitrate`, `chunkSize`) e fecha a conexão da sonda imediatamente.
+### Phase 1: Probe (Handshake)
+The receiver initiates connection to port `33777` sending a simple header: `"GET /info HTTP/1.1\r\n\r\n"`.
+- The Transmitter accepts the connection and waits up to **`SERVER_DETECTION_DELAY_MS`** (150ms) without socket timeout.
+- Since data is received immediately (`"GET "`), the server classifies the client as HTTP.
+- The transmitter responds with JSON metadata (`sampleRate`, `channels`, `codec`, `audioMode`, `bitrate`, `chunkSize`) and closes probe connection immediately.
 
-### Fase 2: Configuração de Áudio Local
-O receptor analisa os metadados do JSON:
-- Instancia e inicia o decodificador **`MediaCodec`** se o codec for `"opus"`, usando `OpusHead` em `csd-0`, atraso de codec em `csd-1`, seek-preroll de 80ms em `csd-2` e timestamps monotônicos de 20ms por frame.
-- Instancia a saída física **`AudioTrack`** utilizando o método helper `NetworkSyncManager.createAudioTrack(...)`.
-  - **Tamanho do Buffer:** O buffer do `AudioTrack` é alocado como `(minBufferSize * 2).coerceAtLeast(16384)`. Essa configuração garante estabilidade do driver físico do Android, impedindo que a pilha de áudio injete atrasos automáticos de proteção.
+### Phase 2: Local Audio Configuration
+The receiver parses metadata from JSON:
+- Instantiates and starts **`MediaCodec`** decoder if codec is `"opus"`, using `OpusHead` in `csd-0`, codec delay in `csd-1`, 80ms seek-preroll in `csd-2`, and 20ms monotonic frame timestamps.
+- Instantiates hardware **`AudioTrack`** using helper method `NetworkSyncManager.createAudioTrack(...)`.
+  - **Buffer Size:** `AudioTrack` buffer is allocated as `(minBufferSize * 2).coerceAtLeast(16384)`. This guarantees stability for physical Android audio drivers, preventing internal audio stack delays.
 
-### Fase 3: Conexão do Stream
-O receptor inicia uma segunda conexão HTTP à rota `http://<IP>:33777/stream`:
-- O Transmissor aceita a conexão, escreve os cabeçalhos HTTP com suporte a controle de cache (`Cache-Control: no-cache, no-store...`) e adiciona a conexão à lista de clientes ativos (`activeClients`).
-- A partir desse momento, o áudio capturado e processado é enviado continuamente ao receptor.
+### Phase 3: Stream Connection
+The receiver opens a second HTTP connection to `http://<IP>:33777/stream`:
+- Transmitter accepts connection, writes HTTP response headers with cache control (`Cache-Control: no-cache, no-store...`), and registers socket in `activeClients`.
+- Audio capture continuous streaming begins immediately to the receiver.
 
 ---
 
-## 💾 3. Detalhes do Cabeçalho Binário `SAL1`
+## 💾 3. Binary Header Details `SAL1`
 
-Para clientes nativos silenciados (incluindo o Desktop em C++ nativo mantido em outro repositório e conectado sem requisição HTTP), o pareamento é binário direto:
-1. O transmissor aceita a conexão e, após 150ms de silêncio do cliente, envia o cabeçalho binário `SAL1` de 16 bytes:
+For silent native clients (including Desktop in native C++ in a separate repository connected without HTTP requests), pairing uses direct binary header:
+1. Transmitter accepts connection and, after 150ms of client silence, sends 16-byte `SAL1` binary header:
    * **Bytes 0-3:** Magic Bytes `"SAL1"`
-   * **Byte 4:** Versão do Protocolo (`1`)
-   * **Byte 5:** Modo (`1 = balanced`, `2 = fast`, `3 = efficient`)
+   * **Byte 4:** Protocol Version (`1`)
+   * **Byte 5:** Mode (`1 = balanced`, `2 = fast`, `3 = efficient`)
    * **Byte 6:** Codec (`1 = PCM`, `2 = Opus`)
-   * **Byte 7:** Canais (`2` estéreo)
-   * **Byte 8:** Bytes por amostra (`2` para 16-bit)
-   * **Bytes 9-10:** Tamanho do pacote (Big-Endian uint16: `2048` Balanced, `1024` Fast, `4096` Efficient/Opus)
-   * **Byte 11:** Reservado (`0`)
-   * **Bytes 12-15:** Taxa de amostragem (Big-Endian uint32, fixado em `48000`)
-2. O receptor valida o cabeçalho com `NetworkSyncManager.validateSal1Header` e passa a consumir a stream nativa.
+   * **Byte 7:** Channels (`2` stereo)
+   * **Byte 8:** Bytes per sample (`2` for 16-bit)
+   * **Bytes 9-10:** Packet size (Big-Endian uint16: `2048` Balanced, `1024` Fast, `4096` Efficient/Opus)
+   * **Byte 11:** Reserved (`0`)
+   * **Bytes 12-15:** Sample rate (Big-Endian uint32, fixed at `48000`)
+2. Receiver validates header with `NetworkSyncManager.validateSal1Header` and begins consuming native stream.
 
 ---
 
-## 🚫 4. Fluxo de Desconexão e Limpeza
+## 🚫 4. Disconnection & Cleanup Flow
 
-Tanto em conexões HTTP quanto Socket TCP puro, a desconexão é detectada pelo receptor se o fluxo de dados parar ou o socket retornar EOF (`-1` bytes lidos).
+In both HTTP and raw TCP socket connections, disconnection is detected by the receiver when stream stops or socket returns EOF (`-1` bytes read).
 
-1. **Receptor (`AudioReceiverService.kt`):**
-   - Interrompe a leitura de rede.
-   - Para Opus, drena o `MediaCodec` até `INFO_TRY_AGAIN_LATER`, registra mudanças de formato de saída e escreve o PCM no `AudioTrack` com loop de escrita completa.
-   - Dispara a limpeza física (`cleanupAudio`): para e libera o `AudioTrack` e o `MediaCodec` da memória.
-   - Atualiza o estado da UI para `Connecting` e tenta reconectar em loop a cada 2 segundos.
-2. **Transmissor (`AudioStreamingService.kt`):**
-   - Se ocorrer falha ou queda de escrita no socket de um cliente ativo, o transmissor captura a exceção de I/O, remove o cliente da lista `activeClients`, atualiza o contador e fecha o socket do cliente com segurança.
+1. **Receiver (`AudioReceiverService.kt`):**
+   - Stops network reads.
+   - For Opus, drains `MediaCodec` until `INFO_TRY_AGAIN_LATER`, processes output format changes, and writes PCM to `AudioTrack` with full write loops.
+   - Triggers physical cleanup (`cleanupAudio`): stops and releases `AudioTrack` and `MediaCodec` memory.
+   - Updates UI state to `Connecting` and retries connection every 2 seconds.
+2. **Transmitter (`AudioStreamingService.kt`):**
+   - If socket write failure or drop occurs for an active client, transmitter catches I/O exception, removes client from `activeClients`, updates count, and safely closes client socket.
 
 ---
 
-## ✅ 5. Contrato efetivamente implementado
+## ✅ 5. Effectively Implemented Contract
 
-O receptor Android atual sempre inicia a sonda enviando `GET /info HTTP/1.1\r\n\r\n`. Assim, ao falar com o transmissor Android deste repositório, a negociação normal é HTTP; a ramificação SAL1 do receptor existe para servidores que aceitam uma conexão silenciosa e respondem com o cabeçalho binário. Em uma segunda conexão, o receptor HTTP chama `GET /stream`; em uma conexão SAL1, abre um socket novo, consome 16 bytes e só então lê o áudio.
+Current Android receiver always initiates probe sending `GET /info HTTP/1.1\r\n\r\n`. Thus, when communicating with the Android transmitter in this repository, normal negotiation is HTTP; the receiver's SAL1 branch exists for servers accepting silent connections and returning binary headers. On second connection, HTTP receiver calls `GET /stream`; on SAL1 connection, opens fresh socket, consumes 16 bytes, and reads audio stream.
 
-### Campos de `/info`
+### `/info` Fields
 
-Quando o transmissor está ativo, a resposta JSON é construída com estes campos:
+When transmitter is active, JSON response contains:
 
-| Campo | Tipo | Valores atuais |
+| Field | Type | Current Values |
 | :--- | :--- | :--- |
 | `status` | string | `streaming` |
-| `connectedClients` | inteiro | quantidade atual de clientes registrados |
-| `sampleRate` | inteiro | `48000` |
-| `channels` | inteiro | `2` |
-| `codec` | string | `pcm` ou `opus` |
-| `audioMode` | string | `balanced`, `fast` ou `efficient` |
-| `bitrate` | inteiro | `1536000` para PCM ou `128000` para Opus |
-| `chunkSize` | inteiro | `2048`, `1024` ou `4096` |
+| `connectedClients` | integer | Current count of registered clients |
+| `sampleRate` | integer | `48000` |
+| `channels` | integer | `2` |
+| `codec` | string | `pcm` or `opus` |
+| `audioMode` | string | `balanced`, `fast`, or `efficient` |
+| `bitrate` | integer | `1536000` for PCM or `128000` for Opus |
+| `chunkSize` | integer | `2048`, `1024`, or `4096` |
 
-`chunkSize` é um parâmetro de descrição do modo. Para Opus, o fluxo não é dividido pelo valor como PCM: cada pacote é precedido pelo tamanho real do frame em dois bytes Big-Endian. Para PCM, o receptor deve tratar o TCP como fluxo contínuo e não presumir que cada chamada de `read()` corresponda a um chunk completo.
+`chunkSize` is a mode description parameter. For Opus, stream is not divided by value like PCM: each packet is preceded by actual frame length in two Big-Endian bytes. For PCM, receiver must treat TCP as continuous stream and not assume each `read()` call corresponds to a complete chunk.
 
-### Contrato de leitura
+### Read Contract
 
-- HTTP `/stream`: consumir exatamente o corpo binário após os cabeçalhos; não interpretar `Content-Length`, porque a resposta é contínua.
-- PCM: agrupar bytes até múltiplo de 4, pois cada amostra estéreo 16-bit ocupa 4 bytes.
-- Opus: acumular até possuir os 2 bytes de comprimento e o payload integral; um `read()` parcial é normal.
-- SAL1: validar `SAL1`, versão, codec, canais, bytes por amostra e taxa de amostragem antes de tocar o fluxo.
-- Em todas as conexões: tratar EOF e erro de escrita/leitura como desconexão, liberar recursos e aplicar a política de reconexão do cliente.
+- HTTP `/stream`: Consume binary body after headers; ignore `Content-Length` as stream is continuous.
+- PCM: Group bytes to multiples of 4 (16-bit stereo sample = 4 bytes).
+- Opus: Accumulate 2 length bytes and full frame payload; partial `read()` calls are normal.
+- SAL1: Validate `SAL1`, version, codec, channels, bytes/sample, and sample rate before playback.
+- All connections: Treat EOF and read/write errors as disconnection, release resources, and trigger client reconnect loop.
 
-### Observação sobre buffers
+### Note on Buffers
 
-`STREAM_BUFFER_SIZE_OPUS = 512` e `STREAM_BUFFER_SIZE_PCM = 8192` são buffers de leitura de rede do receptor, não o tamanho do frame de áudio nem o tamanho do buffer de `AudioTrack`. O `AudioTrack` é criado com `(getMinBufferSize * 2).coerceAtLeast(16384)`.
+`STREAM_BUFFER_SIZE_OPUS = 512` and `STREAM_BUFFER_SIZE_PCM = 8192` are receiver network read buffers, not audio frame sizes or `AudioTrack` buffer sizes. `AudioTrack` is created with `(getMinBufferSize * 2).coerceAtLeast(16384)`.

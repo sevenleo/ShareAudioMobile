@@ -1,81 +1,81 @@
-# 🧰 Lista de tarefas de correção de código
+# 🧰 Code Fix Task List (FIX.md)
 
-Este arquivo foi criado durante a auditoria documental solicitada. As tarefas abaixo são problemas ou riscos observados na implementação; nenhum código foi alterado nesta revisão. Cada item inclui a localização, o comportamento observado, o impacto e um critério de aceite para o agente responsável pela implementação.
+This file was created during the requested documentation audit. The tasks below represent issues or risks observed in the implementation; no application code was modified in this audit pass. Each item includes the location, observed behavior, impact, and acceptance criteria for the implementation developer.
 
-## Prioridade alta
+## High Priority
 
-### [ ] FIX-001 — Tornar o cliente Web independente da Internet
+### [ ] FIX-001 — Make Web Client Independent of Internet Access
 
-- **Localização:** `app/src/main/java/com/sevenleo/shareaudiomobile/AudioStreamingService.kt`, função `getReceiverHtml()`, referências próximas às linhas 715–720.
-- **Problema:** o HTML servido pela LAN carrega Tailwind por `https://cdn.tailwindcss.com`, Inter por `fonts.googleapis.com` e Material Symbols por Google Fonts. O áudio é local, mas a página pode perder estilo, ícones ou legibilidade quando o dispositivo não tem Internet.
-- **Impacto:** contradiz a expectativa de funcionamento totalmente local e o item pendente de `docs/PLAN.md`; também torna o primeiro carregamento dependente de serviços externos.
-- **Tarefa:** substituir as dependências remotas por CSS/ícones/fontes empacotados ou por recursos nativos mínimos, preservando o layout e os estados atuais.
-- **Aceite:** abrir `/` em um navegador sem acesso externo, verificar que layout, tema, ícones, conexão PCM/Opus e mensagens continuam funcionais.
+- **Location:** `app/src/main/java/com/sevenleo/shareaudiomobile/AudioStreamingService.kt`, `getReceiverHtml()` function, near lines 715–720.
+- **Problem:** The HTML served over LAN loads Tailwind via `https://cdn.tailwindcss.com`, Inter via `fonts.googleapis.com`, and Material Symbols via Google Fonts. Audio streaming is fully local, but the page can lose styles, icons, or readability when the device has no internet connection.
+- **Impact:** Contradicts the expectation of fully offline/local operation and the pending task in [`PLAN.md`](PLAN.md); also makes initial page load dependent on third-party CDNs.
+- **Task:** Replace remote dependencies with bundled CSS/icons/fonts or lightweight native resources while preserving current UI layout and interactive states.
+- **Acceptance Criteria:** Open `/` in a browser without external internet access; verify that layout, theme, icons, PCM/Opus connection, and status messages remain functional.
 
-### [ ] FIX-002 — Não bloquear todos os clientes por causa de uma escrita lenta
+### [ ] FIX-002 — Do Not Block All Clients Due to a Slow Writer
 
-- **Localização:** `AudioStreamingService.kt`, funções `broadcastPacket()` e `broadcastPcmPacket()`.
-- **Problema:** o `clientMutex` permanece adquirido durante `getOutputStream()`, `write()` e `flush()` de cada cliente. Um cliente TCP lento ou travado bloqueia a transmissão para os demais e pode atrasar o loop de captura/encoder.
-- **Impacto:** estalos, aumento de latência e falsa indisponibilidade para todos os receptores quando apenas um cliente está com problema.
-- **Tarefa:** separar o snapshot/atualização da coleção protegida da escrita de rede, ou criar uma fila por cliente com política explícita de descarte e remoção após erro. A correção deve manter o contador consistente e fechar clientes órfãos.
-- **Aceite:** simular um cliente que não consome dados e confirmar que outro cliente continua recebendo áudio dentro da latência esperada; confirmar que o cliente lento é removido sem derrubar o restante.
+- **Location:** `AudioStreamingService.kt`, `broadcastPacket()` and `broadcastPcmPacket()` functions.
+- **Problem:** The `clientMutex` remains locked during `getOutputStream()`, `write()`, and `flush()` for each client. A slow or hung TCP client blocks transmission to all other receivers and can delay the main capture/encoder loop.
+- **Impact:** Audio crackling, increased latency, and false server unresponsiveness across all receivers when only a single client experiences network degradation.
+- **Task:** Decouple protected collection snapshotting/updates from socket network writes, or implement per-client queues with explicit drop policies and cleanup on error. The fix must maintain consistent client counts and close orphaned clients cleanly.
+- **Acceptance Criteria:** Simulate a non-consuming client and confirm that other clients continue receiving audio within expected latency; verify that the slow client is disconnected without interrupting remaining clients.
 
-## Prioridade média
+## Medium Priority
 
-### [ ] FIX-003 — Selecionar e anunciar a interface LAN correta
+### [ ] FIX-003 — Select and Announce the Correct LAN Network Interface
 
-- **Localização:** `AudioStreamingService.kt`, função `getLocalIpAddress()`.
-- **Problema:** a função retorna o primeiro IPv4 não-loopback encontrado, ignorando prioridade de Wi-Fi, interfaces VPN, Ethernet secundária, hotspot, emulador e outras interfaces virtuais. Apenas o prefixo `10.0.2.*` é filtrado.
-- **Impacto:** a GUI, a notificação e o QR Code podem anunciar um IP inacessível ao receptor, apesar de o servidor estar ativo.
-- **Tarefa:** definir uma seleção determinística da interface de serviço desejada, preferindo uma rota LAN válida; tratar múltiplos endereços e manter fallback explícito quando a plataforma não expuser a interface esperada.
-- **Aceite:** testar aparelho com Wi-Fi + VPN, hotspot e múltiplas interfaces; a URL anunciada deve ser alcançável por outro dispositivo na LAN selecionada.
+- **Location:** `AudioStreamingService.kt`, `getLocalIpAddress()` function.
+- **Problem:** The function returns the first non-loopback IPv4 address found, ignoring interface priority across Wi-Fi, VPN interfaces, secondary Ethernet, hotspot, emulator, and other virtual interfaces. Only `10.0.2.*` is filtered out.
+- **Impact:** The GUI, system notification, and QR code may announce an unreachable IP address even though the streaming server is active.
+- **Task:** Implement deterministic network interface selection, preferring valid local Wi-Fi/LAN routes; handle multiple interface addresses and maintain explicit fallbacks when the platform does not expose expected interfaces.
+- **Acceptance Criteria:** Test on devices with Wi-Fi + VPN active, hotspot mode, and multiple network adapters; the announced URL must be reachable by other devices on the selected LAN.
 
-### [ ] FIX-004 — Tornar a detecção HTTP/SAL1 independente de `InputStream.available()`
+### [ ] FIX-004 — Make HTTP/SAL1 Detection Independent of `InputStream.available()`
 
-- **Localização:** `NetworkSyncManager.kt`, função `detectClientProtocol()`.
-- **Problema:** a decisão de ler os quatro bytes depende de `available()`. Esse método não representa de forma geral a quantidade de bytes que chegará pela rede; em implementações diferentes pode retornar zero mesmo quando a leitura bloqueante seria válida.
-- **Impacto:** clientes HTTP podem ser classificados como nativos ou ter o prefixo lido de maneira incompleta; clientes nativos podem aguardar o SAL1 sem uma política clara de timeout de leitura.
-- **Tarefa:** usar leitura com timeout real no socket, ou uma camada de probing que preserve exatamente os bytes lidos, mantendo a janela de 150 ms e o suporte a cabeçalho parcial.
-- **Aceite:** testar envio fragmentado de `GET ` (um byte por vez), envio atrasado e conexão nativa silenciosa; o resultado deve ser determinístico e sem perda do prefixo.
+- **Location:** `NetworkSyncManager.kt`, `detectClientProtocol()` function.
+- **Problem:** The decision to read protocol prefix bytes relies on `available()`. This method does not reliably report arriving network bytes; across different socket implementations, it may return zero even when a blocking read would succeed.
+- **Impact:** HTTP clients could be misclassified as native sockets or have their request prefixes truncated; native clients might wait for SAL1 without a clear read timeout policy.
+- **Task:** Implement socket reads with proper read timeouts, or use a buffering/probing layer that preserves all read bytes while maintaining the 150 ms detection window and supporting partial headers.
+- **Acceptance Criteria:** Test fragmented `GET ` requests (sent byte-by-byte), delayed requests, and silent native connections; protocol classification must be deterministic without losing prefix bytes.
 
-### [ ] FIX-005 — Formalizar a negociação SAL1 do receptor Android
+### [ ] FIX-005 — Formalize Android Receiver SAL1 Negotiation Contract
 
-- **Localização:** `AudioReceiverService.kt`, sonda inicial em `startReceiver()`.
-- **Problema:** o receptor Android sempre envia `GET /info`. Portanto, contra o transmissor Android atual, ele negocia HTTP; o ramo que interpreta `SAL1` só é exercitado se outro servidor responder SAL1 mesmo após essa sonda ou se houver uma implementação externa compatível.
-- **Impacto:** a documentação pode sugerir uma simetria que o código não garante, e a compatibilidade Mobile-to-Mobile por socket nativo fica sem um caminho de seleção explícito.
-- **Tarefa:** decidir e implementar um contrato único: manter a sonda HTTP e documentar SAL1 como fallback externo, ou adicionar uma sonda nativa/estratégia de negociação que permita solicitar SAL1 sem ambiguidade. Preservar compatibilidade com Desktop.
-- **Aceite:** demonstrar em teste automatizado ou manual os pares Android→Android, Android→Desktop e Desktop→Android, identificando claramente HTTP ou SAL1 em cada caso.
+- **Location:** `AudioReceiverService.kt`, initial probe in `startReceiver()`.
+- **Problem:** The Android native receiver always sends `GET /info`. When talking to the current Android transmitter, it negotiates HTTP; the code path parsing `SAL1` is only executed if another server responds with SAL1 after probing or when interacting with compatible custom servers.
+- **Impact:** Documentation might suggest a protocol symmetry that the code does not enforce, leaving Mobile-to-Mobile native socket compatibility without an explicit selection path.
+- **Task:** Define and implement a unified contract: maintain HTTP probing while documenting SAL1 as an external fallback, or introduce a native probe/negotiation strategy that cleanly requests SAL1 without ambiguity. Preserve Desktop compatibility.
+- **Acceptance Criteria:** Verify Android→Android, Android→Desktop, and Desktop→Android pairing via automated or manual tests, clearly identifying HTTP or SAL1 negotiation in each scenario.
 
-### [ ] FIX-006 — Validar rotas HTTP por caminho exato
+### [ ] FIX-006 — Validate HTTP Routes by Exact Path Matching
 
-- **Localização:** `AudioStreamingService.kt`, `handleClientConnection()`.
-- **Problema:** o teste `path.startsWith("/stream")` aceita caminhos como `/stream-invalid` como se fossem o stream. A rota `/info` também não aceita query string, enquanto `/` aceita `/?...` explicitamente.
-- **Impacto:** clientes ou scanners podem receber uma resposta de stream para uma rota inválida, dificultando diagnóstico e ampliando a superfície de comportamento não especificado.
-- **Tarefa:** normalizar caminho e query, aceitar apenas `/stream` e `/info` conforme contrato e responder 404 para variações não documentadas.
-- **Aceite:** `/stream` funciona; `/stream-invalid`, `/stream/extra` e outras rotas não contratadas retornam 404; query strings têm comportamento documentado e testado.
+- **Location:** `AudioStreamingService.kt`, `handleClientConnection()`.
+- **Problem:** Using `path.startsWith("/stream")` matches invalid paths like `/stream-invalid` as valid stream routes. Furthermore, `/info` does not accept query strings, whereas `/` explicitly accepts `/?...`.
+- **Impact:** Clients or security scanners requesting invalid paths could receive stream responses, complicating diagnostics and expanding unspecified behavior surface.
+- **Task:** Normalize request paths and query parameters, strictly matching `/stream` and `/info` according to contract, and returning 404 HTTP status for undocumented variations.
+- **Acceptance Criteria:** `/stream` works as expected; `/stream-invalid`, `/stream/extra`, and other uncontracted routes return 404; query string handling is documented and verified by tests.
 
-## Prioridade baixa / validação
+## Low Priority / Validation
 
-### [ ] FIX-007 — Adicionar testes de contrato para protocolo e estados
+### [ ] FIX-007 — Add Contract Tests for Protocols and Lifecycle States
 
-- **Localização:** testes em `app/src/test` e, quando necessário, `app/src/androidTest`.
-- **Problema:** os testes existentes cobrem preferências e exemplos, mas não há uma suíte visível para `/info`, framing Opus, cabeçalho SAL1, fragmentação TCP, múltiplos clientes, reconexão ou reinício de modo.
-- **Impacto:** divergências entre documentação, servidor e clientes podem reaparecer sem falha automática.
-- **Tarefa:** criar o menor conjunto de testes que cubra construção/validação SAL1, valores dos três modos, parsing de frames parciais, rotas HTTP, estados `Stopped/Starting/Streaming/Error` e reconexão.
-- **Aceite:** os testes falham quando se altera magic, endianness, campos de `/info`, tamanho dos frames ou intervalo de reconexão.
+- **Location:** Test files in `app/src/test` and `app/src/androidTest`.
+- **Problem:** Existing unit tests cover preferences and basic examples, but lack coverage for `/info` responses, Opus framing, SAL1 binary headers, TCP packet fragmentation, multi-client scaling, reconnection, and mode switching.
+- **Impact:** Regressions between documentation, server implementation, and client parsers could recur without automated test failures.
+- **Task:** Build a lightweight contract test suite covering SAL1 header construction/validation, standard values across all 3 audio modes, partial frame parsing, HTTP endpoint responses, lifecycle states (`Stopped/Starting/Streaming/Error`), and reconnection behavior.
+- **Acceptance Criteria:** Tests fail if magic bytes, endianness, `/info` fields, frame sizes, or reconnection interval parameters are mutated.
 
-### [ ] FIX-008 — Verificar suporte real ao encoder/decoder Opus por dispositivo
+### [ ] FIX-008 — Verify Hardware Opus Encoder/Decoder Support Per Device
 
-- **Localização:** `AudioStreamingService.kt`, configuração do encoder; `AudioReceiverService.kt` e `OpusCodecConfig.kt`, configuração do decoder.
-- **Problema:** a pipeline depende de suporte de `MediaCodec` do dispositivo e de CSD/frames sem cabeçalho Ogg. A implementação registra o erro, mas a compatibilidade efetiva não está garantida por um teste de hardware.
-- **Impacto:** Efficient pode iniciar, mas não produzir PCM em determinados aparelhos; o usuário recebe falha tardia ou silêncio.
-- **Tarefa:** validar em dispositivos Android reais, registrar capacidade do codec e exibir erro acionável quando o modo não puder ser inicializado; manter Balanced/Fast como fallback de usuário.
-- **Aceite:** testar Mobile-to-Mobile e Desktop-to-Mobile, confirmar áudio audível, frames decodificados e comportamento explícito em aparelho sem codec compatível.
+- **Location:** `AudioStreamingService.kt` (encoder setup); `AudioReceiverService.kt` & `OpusCodecConfig.kt` (decoder setup).
+- **Problem:** The pipeline relies on device `MediaCodec` support for Opus CSD and headerless frames. While errors are logged, hardware playback compatibility is not verified across all Android chipsets.
+- **Impact:** Efficient mode may start but fail to output PCM audio on certain devices, leading to silent playback or delayed errors for users.
+- **Task:** Validate on physical Android hardware, log codec capabilities, and display actionable UI error messages when Opus cannot be initialized, keeping Balanced/Fast as fallback options.
+- **Acceptance Criteria:** Test Mobile-to-Mobile and Desktop-to-Mobile playback, verifying audible sound output, decoded frames, and clear user warnings on unsupported hardware.
 
-### [ ] FIX-009 — Revisar política de escrita e memória do player Web
+### [ ] FIX-009 — Audit Web Player Buffer Queue and Memory Allocation
 
-- **Localização:** HTML/JavaScript em `getReceiverHtml()`, funções `readStream()` e `playAudioBuffer()`.
-- **Problema:** `readStream()` concatena `Uint8Array` a cada leitura e agenda `AudioBufferSourceNode` sem limite explícito de quantidade de nós ou de crescimento do atraso.
-- **Impacto:** sob rede rápida, o custo de cópia pode crescer e muitos nós agendados podem aumentar memória/latência antes que o `dropThreshold` descarte dados.
-- **Tarefa:** medir o comportamento real e, se necessário, usar um acumulador/queue com limite de memória e política de descarte alinhada aos três modos. Não trocar o algoritmo sem evidência de regressão.
-- **Aceite:** teste prolongado em cada modo mantém memória e latência bounded, e o player se recupera de jitter sem crescimento ilimitado.
+- **Location:** HTML/JavaScript in `getReceiverHtml()`, `readStream()`, and `playAudioBuffer()` functions.
+- **Problem:** `readStream()` concatenates `Uint8Array` on every read chunk and schedules `AudioBufferSourceNode` instances without explicit upper bounds on node counts or latency growth.
+- **Impact:** Under high throughput networks, buffer copy overhead may grow and excessive scheduled nodes could increase memory footprint and latency before `dropThreshold` discards data.
+- **Task:** Profile runtime performance; if necessary, implement a bounded queue/buffer accumulator with memory limits aligned to the 3 streaming modes. Avoid algorithm changes without empirical regression data.
+- **Acceptance Criteria:** Long-duration playback tests across all 3 modes maintain bounded memory and latency, with jitter recovery functioning without memory leaks.

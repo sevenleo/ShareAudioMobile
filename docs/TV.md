@@ -1,41 +1,41 @@
-# 📺 Problema de Visibilidade do Ícone no Android TV
+# 📺 Android TV Icon Visibility Issue (TV.md)
 
-Este documento detalha o problema de invisibilidade do ícone/banner do **ShareAudioMobile** ao ser instalado em Smart TVs rodando Android TV / Google TV, reunindo o histórico de tentativas de solução e as principais hipóteses técnicas de falha para auxiliar um desenvolvedor experiente a solucioná-lo.
-
----
-
-## 🔍 Descrição do Problema
-
-Quando o APK do aplicativo (seja compilação debug ou release minificada) é instalado em dispositivos Android TV / Google TV, o atalho do aplicativo na tela inicial do sistema (Leanback Launcher) ou na gaveta de aplicativos (App Drawer) fica **totalmente invisível** (exibindo um bloco vazio/preto) ou o ícone/banner simplesmente **não aparece** na lista de aplicativos disponíveis para inicialização rápida.
+This document details the icon/banner visibility issue of **ShareAudioMobile** when installed on Smart TVs running Android TV / Google TV, gathering the history of resolution attempts and technical failure hypotheses to assist developers in troubleshooting.
 
 ---
 
-## ✅ Correção Aplicada
+## 🔍 Issue Description
 
-A correção atual troca o banner vetorial XML por assets PNG rasterizados por densidade, mantendo o comportamento mobile intacto:
-
-- `ic_tv_banner.png` em `mipmap-mdpi`, `mipmap-hdpi`, `mipmap-xhdpi`, `mipmap-xxhdpi` e `mipmap-xxxhdpi`, com proporção 16:9 e texto `ShareAudioMobile` dentro da imagem.
-- `ic_tv_icon.png` nas mesmas densidades, com proporção 1:1 para launchers que usam ícone em vez de banner.
-- `MainActivity` continua com `LAUNCHER` para celulares/tablets.
-- `.TvLauncherActivity` foi adicionada como `activity-alias` para `LEANBACK_LAUNCHER`, apontando para a mesma `MainActivity`.
-
-Essa abordagem segue as exigências do Android TV: banner 16:9, imagem rasterizada por densidade, texto no banner e ícone quadrado mínimo para o launcher.
+When the application APK (whether debug or minified release build) is installed on Android TV / Google TV devices, the application shortcut on the system home screen (Leanback Launcher) or in the app drawer displays as **completely invisible** (showing a black/empty tile) or the icon/banner simply **does not appear** in the launcher list of available applications.
 
 ---
 
-## 🛠️ Histórico de Soluções Já Tentadas
+## ✅ Applied Fix
 
-Realizamos diversas tentativas de alinhamento com as especificações da API do Android TV no arquivo `AndroidManifest.xml` e nos recursos do aplicativo:
+The current fix replaces the XML vector banner with density-specific rasterized PNG assets, keeping mobile behavior intact:
 
-### 1. Declaração de Recursos de Hardware no Manifest
-Declaramos explicitamente no nível do `<manifest>` que o recurso de tela de toque (touchscreen) e o ambiente Leanback não são obrigatórios para permitir que o aplicativo seja instalado e compatibilizado como um aplicativo híbrido (celular + TV):
+- `ic_tv_banner.png` in `mipmap-mdpi`, `mipmap-hdpi`, `mipmap-xhdpi`, `mipmap-xxhdpi`, and `mipmap-xxxhdpi`, featuring 16:9 aspect ratio and `ShareAudioMobile` text inside the image.
+- `ic_tv_icon.png` in the same densities, featuring 1:1 aspect ratio for launchers using icons instead of banners.
+- `MainActivity` retains `LAUNCHER` for smartphones/tablets.
+- `.TvLauncherActivity` was added as an `activity-alias` for `LEANBACK_LAUNCHER`, targeting the same `MainActivity`.
+
+This approach adheres to Android TV requirements: 16:9 banner, density-specific raster image, text on the banner, and minimal square icon for the launcher.
+
+---
+
+## 🛠️ History of Attempted Solutions
+
+Several attempts were made to align with Android TV API specifications in `AndroidManifest.xml` and app resources:
+
+### 1. Declaration of Hardware Features in Manifest
+We explicitly declared at the `<manifest>` level that touchscreen hardware and Leanback environment are optional, allowing the app to install as a hybrid app (mobile + TV):
 ```xml
 <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 <uses-feature android:name="android.software.leanback" android:required="false" />
 ```
 
-### 2. Separação de Entry Points Mobile e TV
-Inicialmente, as categorias `LAUNCHER` (celular) e `LEANBACK_LAUNCHER` (TV) foram declaradas na `MainActivity`. Para preservar o launcher mobile e isolar os metadados do Android TV, a entrada TV foi movida para um `activity-alias`:
+### 2. Separation of Mobile and TV Entry Points
+Initially, `LAUNCHER` (mobile) and `LEANBACK_LAUNCHER` (TV) categories were declared in `MainActivity`. To preserve the mobile launcher and isolate Android TV metadata, the TV entry was moved to an `activity-alias`:
 ```xml
 <activity
     android:name=".MainActivity"
@@ -64,45 +64,45 @@ Inicialmente, as categorias `LAUNCHER` (celular) e `LEANBACK_LAUNCHER` (TV) fora
 </activity-alias>
 ```
 
-### 3. Substituição do Banner Vetorial por PNG
-- O banner vetorial XML em `res/drawable/ic_tv_banner.xml` era tecnicamente válido como drawable, mas alguns launchers de TV falham ao renderizar vetores no tile.
-- Foram adicionados PNGs reais em `res/mipmap-*`, com o nome do app no banner e tamanhos oficiais (`320x180 px` em `xhdpi`).
-- O manifesto agora aponta `android:banner` para `@mipmap/ic_tv_banner` e `android:icon` do alias TV para `@mipmap/ic_tv_icon`.
+### 3. Replacing Vector Banner with PNG
+- The XML vector banner in `res/drawable/ic_tv_banner.xml` was technically valid as a drawable, but certain TV launchers fail when rendering vectors on home tiles.
+- Real PNG assets were added under `res/mipmap-*`, featuring the app name on the banner and official dimensions (`320x180 px` at `xhdpi`).
+- The manifest points `android:banner` to `@mipmap/ic_tv_banner` and TV alias `android:icon` to `@mipmap/ic_tv_icon`.
 
-### 4. Compilação e Minificação
-- Testamos a instalação com APKs gerados nos modos Debug e Release (esta última com R8/Proguard habilitado para encolhimento de código e remoção de recursos não utilizados).
-
----
-
-## 💡 Hipóteses Técnicas de Falha Resolvidas ou Mantidas
-
-Abaixo estão listadas as principais suspeitas e o status atual:
-
-### 1. Incompatibilidade com Banners Vetoriais (XML)
-A especificação tradicional do Leanback Launcher do Android TV exige imagens rasterizadas em formato bitmap físico (`.png` ou `.jpg` estático) em vez de vetores XML para o banner da tela inicial. Algumas versões do sistema operacional do Android TV (ou launchers customizados de marcas como Xiaomi, TCL, etc.) falham silenciosamente ao tentar renderizar um recurso XML `<vector>` como banner.
-- **Status**: Corrigido com PNGs reais em `res/mipmap-*`.
-
-### 2. Restrições do Tema da Atividade Principal
-A `MainActivity` do ShareAudioMobile é baseada em Jetpack Compose e utiliza o tema semântico padrão `Theme.MyApplication`. Algumas versões antigas ou específicas do Android TV esperam que atividades vinculadas à categoria `LEANBACK_LAUNCHER` apliquem um tema herdado ou compatível com a biblioteca Leanback (`Theme.Leanback` ou similar), ou exigem metadados específicos para aceitar a renderização da janela de visualização do banner.
-- **Status**: Mitigado por `activity-alias`; nenhuma tela ou tema separado de TV foi criado nesta correção para não alterar o comportamento mobile.
-
-### 3. Mecanismos de Caching do Launcher do Android TV
-O inicializador do Android TV faz cache de banners e ícones de forma muito agressiva. Mesmo desinstalando e reinstalando o aplicativo via ADB, o cache pode persistir impedindo a exibição do novo banner.
-- **Status**: Ainda pode afetar validação manual. Se o tile antigo persistir, limpe cache/dados do launcher ou reinicie o aparelho após desinstalar a versão anterior.
+### 4. Compilation and Minification
+- Tested installation with APKs generated in Debug and Release modes (the latter with R8/Proguard enabled for code shrinking and resource removal).
 
 ---
 
-## 📋 Estado atual da integração
+## 💡 Resolved or Standing Technical Hypotheses
 
-O manifesto atual mantém a entrada móvel em `.MainActivity` com `MAIN` + `LAUNCHER` e declara uma segunda entrada `.TvLauncherActivity` como `activity-alias`, apontando para a mesma atividade e usando `MAIN` + `LEANBACK_LAUNCHER`. O alias recebe `@mipmap/ic_tv_icon` e `@mipmap/ic_tv_banner`; a aplicação e a atividade principal também declaram `android:banner="@mipmap/ic_tv_banner"`.
+Below are listed the primary suspects and their current status:
 
-O aplicativo não exige touchscreen, microfone ou Leanback: os três `uses-feature` correspondentes são opcionais. A captura de áudio, porém, exige Android 10/API 29 ou superior, refletido em `minSdk = 29`. A tela Compose oferece navegação por `NavigationRail` em paisagem, foco visual para controle remoto e a mesma `MainActivity` para celular e TV; não existe uma tela TV separada.
+### 1. Incompatibility with Vector Banners (XML)
+Traditional Leanback Launcher specifications require physical bitmap raster images (`.png` or static `.jpg`) instead of XML vectors for home screen banners. Some Android TV OS versions (or custom TV launchers from manufacturers like Xiaomi, TCL, etc.) fail silently when rendering an XML `<vector>` as a banner tile.
+- **Status**: Resolved with physical PNGs in `res/mipmap-*`.
 
-### Roteiro de validação manual
+### 2. Main Activity Theme Restrictions
+`MainActivity` in ShareAudioMobile is built with Jetpack Compose using default semantic theme `Theme.MyApplication`. Certain legacy Android TV launchers expect `LEANBACK_LAUNCHER` activities to inherit Leanback library themes (`Theme.Leanback` or similar) or require specific window metadata.
+- **Status**: Mitigated by `activity-alias`; no separate TV screen or theme was created in this fix to avoid altering mobile behavior.
 
-1. Desinstalar a versão anterior e instalar o APK release compatível com a ABI da TV.
-2. Confirmar que o banner 16:9 e o ícone quadrado aparecem no Leanback Launcher.
-3. Abrir o app pelo tile TV e verificar foco remoto nas abas `Transmitter`, `Receiver` e `Settings`.
-4. Iniciar o transmissor, permitir áudio/projeção e confirmar a URL exibida.
-5. Conectar um navegador ou receptor nativo na mesma LAN.
-6. Se o tile estiver invisível, limpar dados/cache do launcher ou reiniciar a TV antes de concluir que o APK falhou.
+### 3. Android TV Launcher Caching Mechanisms
+The Android TV launcher caches banners and icons aggressively. Even when uninstalling and reinstalling via ADB, tile cache can persist.
+- **Status**: Can affect manual verification. If the old tile persists, clear launcher cache/data or reboot the TV after uninstalling previous versions.
+
+---
+
+## 📋 Current Integration State
+
+The current manifest keeps mobile entry in `.MainActivity` with `MAIN` + `LAUNCHER` and declares `.TvLauncherActivity` as an `activity-alias` targeting the same activity with `MAIN` + `LEANBACK_LAUNCHER`. The alias receives `@mipmap/ic_tv_icon` and `@mipmap/ic_tv_banner`; application and main activity also declare `android:banner="@mipmap/ic_tv_banner"`.
+
+The app does not require touchscreen, microphone, or Leanback: all three `uses-feature` declarations are optional. System audio capture requires Android 10 / API 29+, reflected in `minSdk = 29`. Compose interface offers landscape navigation via `NavigationRail`, visual focus for remote controls, and a single unified `MainActivity` for both phone and TV.
+
+### Manual Validation Steps
+
+1. Uninstall previous versions and install the ABI-matched release APK on the TV.
+2. Confirm 16:9 banner and square icon appear in Leanback Launcher.
+3. Open app via TV tile and verify remote focus across `Transmitter`, `Receiver`, and `Settings` tabs.
+4. Start transmitter, grant audio/projection permissions, and confirm displayed URL.
+5. Connect a browser or native receiver on the same LAN.
+6. If tile is invisible, clear launcher cache/data or reboot TV before concluding installation failure.
