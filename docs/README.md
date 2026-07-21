@@ -1,6 +1,16 @@
 # ShareAudioMobile - Unified Documentation
 ## (Developer Manual, Architecture, UI & Synchronization)
 
+> ## 🎧 Welcome to ShareAudio!
+>
+> Stream real-time audio seamlessly across your local network:
+>
+> | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 📱 [ShareAudioMobile](https://github.com/sevenleo/ShareAudioMobile/) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 💻 [ShareAudioPC](https://github.com/sevenleo/ShareAudioPC/) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; |
+> | :---: | :---: |
+> | &nbsp;&nbsp;&nbsp;&nbsp; Android app for phone, tablet & TV &nbsp;&nbsp;&nbsp;&nbsp; | &nbsp;&nbsp;&nbsp;&nbsp; Desktop app with GUI & CLI tools &nbsp;&nbsp;&nbsp;&nbsp; |
+
+---
+
 **ShareAudioMobile** is a high-performance Kotlin solution for Android designed to capture internal system audio (music, games, videos) and stream it in real time, with ultra-low latency, to any device (web browser or another native receiver application) connected to the same local Wi-Fi network.
 
 This document unifies and consolidates the **Architecture Manual**, **UI/design decisions** previously incorporated in separate documentation, and the **Cross-Platform Synchronization Plan** with the Desktop client (C++20).
