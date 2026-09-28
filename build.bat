@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableExtensions
+setlocal EnableExtensions EnableDelayedExpansion
 
 set "ROOT_DIR=%~dp0"
 cd /d "%ROOT_DIR%"
@@ -92,44 +92,46 @@ if not exist "%DEBUG_OUT_DIR%" (
 )
 
 if exist "%APKS_DIR%" (
-  del /f /q "%APKS_DIR%\ShareAudioMobile-debug*.apk" >nul 2>nul
-  del /f /q "%APKS_DIR%\ShareAudioMobile-*-debug.apk" >nul 2>nul
+  del /f /q "%APKS_DIR%\ShareAudioMobile*.apk" >nul 2>nul
 ) else (
   mkdir "%APKS_DIR%" >nul 2>nul
 )
-
-set "COPIED_ANY=0"
-for %%f in ("%DEBUG_OUT_DIR%\*.apk") do (
-  call :process_debug_apk "%%f"
-)
-if "%COPIED_ANY%"=="0" (
-  echo [ERROR] No debug APK files found to copy under "%DEBUG_OUT_DIR%"
+if exist "%APKS_DIR%\ShareAudioMobile*.apk" (
+  echo [ERROR] Could not clear previous APKs under "%APKS_DIR%"
   exit /b 1
 )
-echo [OK] Debug APKs copied to: "%APKS_DIR%"
-exit /b 0
 
-:process_debug_apk
-set "SRC_PATH=%~1"
-set "FILE_NAME=%~nx1"
-set "TARGET_NAME="
-
-if "%FILE_NAME%"=="app-universal-debug.apk" set "TARGET_NAME=ShareAudioMobile-universal-debug.apk"
-if "%FILE_NAME%"=="app-arm64-v8a-debug.apk" set "TARGET_NAME=ShareAudioMobile-arm64-v8a-debug.apk"
-if "%FILE_NAME%"=="app-armeabi-v7a-debug.apk" set "TARGET_NAME=ShareAudioMobile-armeabi-v7a-debug.apk"
-if "%FILE_NAME%"=="app-x86-debug.apk" set "TARGET_NAME=ShareAudioMobile-x86-debug.apk"
-if "%FILE_NAME%"=="app-x86_64-debug.apk" set "TARGET_NAME=ShareAudioMobile-x86_64-debug.apk"
-if "%FILE_NAME%"=="app-debug.apk" set "TARGET_NAME=ShareAudioMobile-debug.apk"
-
-if "%TARGET_NAME%"=="" (
-  set "TARGET_NAME=%FILE_NAME:app-=ShareAudioMobile-%"
+set "MOVED_ANY=0"
+set "MOVE_FAILED=0"
+for %%f in ("%DEBUG_OUT_DIR%\*.apk") do (
+  if exist "%%~f" (
+    set "SRC_PATH=%%~f"
+    set "FILE_NAME=%%~nxf"
+    set "TARGET_NAME=!FILE_NAME:app-=ShareAudioMobile-!"
+    move /y "!SRC_PATH!" "%APKS_DIR%\!TARGET_NAME!" >nul
+    if errorlevel 1 (
+      echo [ERROR] Could not move !FILE_NAME! to !TARGET_NAME!
+      set "MOVE_FAILED=1"
+    ) else (
+      echo [OK] Moved !FILE_NAME! to !TARGET_NAME!
+      set "MOVED_ANY=1"
+    )
+  )
 )
-
-copy /y "%SRC_PATH%" "%APKS_DIR%\%TARGET_NAME%" >nul
-if not errorlevel 1 (
-  echo [OK] Copied %FILE_NAME% to %TARGET_NAME%
-  set "COPIED_ANY=1"
+if "%MOVED_ANY%"=="0" (
+  echo [ERROR] No debug APK files found under "%DEBUG_OUT_DIR%"
+  exit /b 1
 )
+if "%MOVE_FAILED%"=="1" (
+  echo [ERROR] One or more debug APKs could not be moved to "%APKS_DIR%"
+  exit /b 1
+)
+if exist "%DEBUG_OUT_DIR%\*.apk" (
+  echo [ERROR] Debug APKs remain in "%DEBUG_OUT_DIR%"
+  exit /b 1
+)
+if exist "%DEBUG_OUT_DIR%\output-metadata.json" del /f /q "%DEBUG_OUT_DIR%\output-metadata.json" >nul 2>nul
+echo [OK] Debug APKs moved to: "%APKS_DIR%"
 exit /b 0
 
 :build_release
@@ -151,40 +153,43 @@ if exist "%APKS_DIR%" (
 ) else (
   mkdir "%APKS_DIR%" >nul 2>nul
 )
-
-set "COPIED_ANY=0"
-for %%f in ("%RELEASE_OUT_DIR%\*.apk") do (
-  call :process_release_apk "%%f"
-)
-if "%COPIED_ANY%"=="0" (
-  echo [ERROR] No release APK files found to copy under "%RELEASE_OUT_DIR%"
+if exist "%APKS_DIR%\ShareAudioMobile*.apk" (
+  echo [ERROR] Could not clear previous APKs under "%APKS_DIR%"
   exit /b 1
 )
-echo [OK] Optimized release APKs copied to: "%APKS_DIR%"
-exit /b 0
 
-:process_release_apk
-set "SRC_PATH=%~1"
-set "FILE_NAME=%~nx1"
-set "TARGET_NAME="
-
-if "%FILE_NAME%"=="app-universal-release.apk" set "TARGET_NAME=ShareAudioMobile-universal.apk"
-if "%FILE_NAME%"=="app-arm64-v8a-release.apk" set "TARGET_NAME=ShareAudioMobile-arm64-v8a.apk"
-if "%FILE_NAME%"=="app-armeabi-v7a-release.apk" set "TARGET_NAME=ShareAudioMobile-armeabi-v7a.apk"
-if "%FILE_NAME%"=="app-x86-release.apk" set "TARGET_NAME=ShareAudioMobile-x86.apk"
-if "%FILE_NAME%"=="app-x86_64-release.apk" set "TARGET_NAME=ShareAudioMobile-x86_64.apk"
-if "%FILE_NAME%"=="app-release.apk" set "TARGET_NAME=ShareAudioMobile.apk"
-
-if "%TARGET_NAME%"=="" (
-  set "TARGET_NAME=%FILE_NAME:app-=ShareAudioMobile-%"
-  set "TARGET_NAME=%TARGET_NAME:-release=%"
+set "MOVED_ANY=0"
+set "MOVE_FAILED=0"
+for %%f in ("%RELEASE_OUT_DIR%\*.apk") do (
+  if exist "%%~f" (
+    set "SRC_PATH=%%~f"
+    set "FILE_NAME=%%~nxf"
+    set "TARGET_NAME=!FILE_NAME:app-=ShareAudioMobile-!"
+    set "TARGET_NAME=!TARGET_NAME:-release=!"
+    move /y "!SRC_PATH!" "%APKS_DIR%\!TARGET_NAME!" >nul
+    if errorlevel 1 (
+      echo [ERROR] Could not move !FILE_NAME! to !TARGET_NAME!
+      set "MOVE_FAILED=1"
+    ) else (
+      echo [OK] Moved !FILE_NAME! to !TARGET_NAME!
+      set "MOVED_ANY=1"
+    )
+  )
 )
-
-copy /y "%SRC_PATH%" "%APKS_DIR%\%TARGET_NAME%" >nul
-if not errorlevel 1 (
-  echo [OK] Copied %FILE_NAME% to %TARGET_NAME%
-  set "COPIED_ANY=1"
+if "%MOVED_ANY%"=="0" (
+  echo [ERROR] No release APK files found under "%RELEASE_OUT_DIR%"
+  exit /b 1
 )
+if "%MOVE_FAILED%"=="1" (
+  echo [ERROR] One or more release APKs could not be moved to "%APKS_DIR%"
+  exit /b 1
+)
+if exist "%RELEASE_OUT_DIR%\*.apk" (
+  echo [ERROR] Release APKs remain in "%RELEASE_OUT_DIR%"
+  exit /b 1
+)
+if exist "%RELEASE_OUT_DIR%\output-metadata.json" del /f /q "%RELEASE_OUT_DIR%\output-metadata.json" >nul 2>nul
+echo [OK] Optimized release APKs moved to: "%APKS_DIR%"
 exit /b 0
 
 :help
@@ -197,11 +202,11 @@ echo   build.bat release    (recommended: universal APK for all devices)
 echo   build.bat debug      (debug variant, may not install on Android TV)
 echo.
 echo Notes:
-echo   - release (default): generates a universal, non-debuggable APK compatible
-echo     with smartphones, tablets and Android TVs.
-echo     Output: apks\ShareAudioMobile.apk
-echo   - debug: generates a debuggable APK (may be blocked on some Android TVs).
-echo     Output: apks\ShareAudioMobile-debug.apk
+echo   - release (default): generates a universal and ABI-split non-debuggable APK set.
+echo     Output: apks\ShareAudioMobile-*.apk
+echo   - debug: generates a debuggable APK set (may be blocked on some Android TVs).
+echo     Output: apks\ShareAudioMobile-*-debug.apk
+echo   - APKs are moved into apks, leaving no second set under app\build.
 echo   - If KEYSTORE_PATH, STORE_PASSWORD and KEY_PASSWORD are set, release uses
 echo     your production keystore. Otherwise it falls back to debug.keystore.
 echo   - If gradlew.bat is missing, this script downloads Gradle %REQUIRED_GRADLE_VERSION% to .tools\gradle

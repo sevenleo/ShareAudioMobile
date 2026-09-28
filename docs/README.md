@@ -403,9 +403,9 @@ Run at project root:
 .\build.bat --help
 ```
 
-Defaults to `release`. Accepts `release` or `debug`. Script validates Java, uses root `gradlew.bat` or downloads local Gradle `9.3.1` to `.tools/gradle`, runs `:app:assembleRelease` or `:app:assembleDebug`, and copies output APKs to `apks/`.
+Defaults to `release`. Accepts `release` or `debug`. Script validates Java, uses root `gradlew.bat` or downloads local Gradle `9.3.1` to `.tools/gradle`, runs `:app:assembleRelease` or `:app:assembleDebug`, and moves output APKs to `apks/`. After `build.bat` finishes, `apks/` is the only directory containing APK files.
 
-Release builds output up to five ABI-split binaries: `ShareAudioMobile-universal.apk`, `ShareAudioMobile-arm64-v8a.apk`, `ShareAudioMobile-armeabi-v7a.apk`, `ShareAudioMobile-x86.apk`, and `ShareAudioMobile-x86_64.apk`. Debug builds output `-debug` binaries. Production signing reads `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD`, falling back to `debug.keystore` when unset.
+Release builds output up to five ABI-split binaries: `ShareAudioMobile-universal.apk`, `ShareAudioMobile-arm64-v8a.apk`, `ShareAudioMobile-armeabi-v7a.apk`, `ShareAudioMobile-x86.apk`, and `ShareAudioMobile-x86_64.apk`. Debug builds output `-debug` binaries. The script moves APKs out of Gradle's output directory instead of retaining duplicate copies. Production signing reads `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD`, falling back to `debug.keystore` when unset.
 
 ### 9.6 Service Actions & Extras
 
