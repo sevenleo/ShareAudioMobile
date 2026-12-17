@@ -46,13 +46,13 @@ Use this option only to quickly test and debug on an emulator or via USB cable. 
 2. **Minification & Shrinking (R8)**: Removes all unused code and resources from imported libraries (such as the heavy Material Design icons package), drastically reducing the final APK size.
 3. **Architecture Splitting (ABI Splits)**: Generates individual APKs for each CPU architecture, preventing unused binaries for other architectures from taking up space on the device.
 4. **Local Signing**: Automatically signs Release packages with the project's `debug.keystore` if production keys are not defined.
-5. **Single APK Output**: Moves the generated APKs into `apks/` and removes the APK copies from Gradle's output directory.
+5. **APK Publication**: Copies the generated APKs to the configured final directory; Gradle intermediates remain in `app/build`.
 
 ---
 
-## 📂 Generated Files (`apks/`)
+## 📂 Generated Files
 
-After completing a build, the APKs are moved to the **`apks/`** directory at the project root. This is the only directory that retains APK files after `build.bat` finishes:
+The script and Gradle publication tasks read `CUSTOM_RELEASE_FOLDER` from the project-root `.env`. An absolute path is used directly; a relative path is resolved from the project root. If the file or value is absent or empty, the destination is `apks/`. Use `gradle :app:publishDebugApks` or `gradle :app:publishReleaseApks` for direct publication. `assembleDebug` and `assembleRelease` only produce intermediate outputs. Existing unrelated files are preserved. Example `.env`: `CUSTOM_RELEASE_FOLDER=D:\Releases\Mobile`. Final APKs include:
 
 | File | Description / Architecture | Average Size |
 | :--- | :--- | :---: |
@@ -86,7 +86,7 @@ The script accepts only `release` and `debug` as positional arguments. Omitting 
 
 The Gradle version required by the script is exactly `9.3.1`. If `gradlew.bat` exists at the root, it takes priority. Otherwise, the script downloads and extracts Gradle to `.tools\gradle\gradle-9.3.1` and uses the local executable. The first run may require an Internet connection; subsequent builds can use the local dependency cache.
 
-The Android module declares `minSdk = 29`, `compileSdk = 34`, `versionCode = 8`, and `versionName = 1.7.5`. The release build applies R8, removes unused resources, and creates ABI splits for `armeabi-v7a`, `arm64-v8a`, `x86`, and `x86_64`, as well as universal. The script moves each generated APK and normalizes its filename to `ShareAudioMobile-*` inside `apks/`, leaving no duplicate APKs under `app\build`.
+The Android module declares `minSdk = 29`, `compileSdk = 34`, `versionCode = 9`, and `versionName = 1.8.0`. The release build applies R8, removes unused resources, and creates ABI splits for `armeabi-v7a`, `arm64-v8a`, `x86`, and `x86_64`, as well as universal. Publication copies each generated APK and normalizes its filename to `ShareAudioMobile-*` in the selected final directory.
 
 ### CLI Troubleshooting Diagnostics
 
@@ -94,5 +94,5 @@ The Android module declares `minSdk = 29`, `compileSdk = 34`, `versionCode = 8`,
 - `JAVA_HOME is set but invalid`: Fix the environment variable; the script does not ignore an invalid `JAVA_HOME`.
 - Gradle download failure: Check Internet connection, proxy settings, and write permissions in `.tools\gradle`.
 - `Invalid build type`: Use `release`, `debug`, or `--help`.
-- `No ... APK files found`: Examine the preceding Gradle error output and check `app\build\outputs\apk\<variant>`; after a successful build, use the APKs in `apks/`.
+- `No ... APK files found`: Examine the preceding Gradle error output and check `app\build\outputs\apk\<variant>`; after a successful publication, use the APKs in the selected destination.
 - Release signed with `debug.keystore`: Configure the three production environment variables prior to compilation if distributing the APK.

@@ -6,6 +6,10 @@ This file records the history of changes, improvements, optimizations, and bug f
 
 ## [Unreleased]
 
+-c Configure final artifact output
+- Added configurable APK publication through the project `.env` and Gradle tasks.
+- Updated the application version to 1.8.0.
+
 ## [v1.7.5] - 2026-07-20 (Full English Documentation Translation)
 ### 📚 Documentation & Project Identity
 * **100% English Translation:**

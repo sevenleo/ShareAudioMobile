@@ -17,8 +17,8 @@ android {
     applicationId = "com.sevenleo.shareaudiomobile"
     minSdk = 29
     targetSdk = 34
-    versionCode = 8
-    versionName = "1.7.5"
+    versionCode = 9
+    versionName = "1.8.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -90,11 +90,38 @@ android {
   testOptions { unitTests { isIncludeAndroidResources = true } }
 }
 
+val releaseFolder = providers.fileContents(rootProject.layout.projectDirectory.file(".env")).asText
+  .orElse("")
+  .map { contents ->
+    contents.lineSequence()
+      .mapNotNull { Regex("^\\s*CUSTOM_RELEASE_FOLDER\\s*=(.*)$").matchEntire(it)?.groupValues?.get(1) }
+      .lastOrNull()?.trim()?.removeSurrounding("\"").orEmpty()
+  }
+
+listOf("Debug", "Release").forEach { variant ->
+  tasks.register<Copy>("publish${variant}Apks") {
+    dependsOn("assemble$variant")
+    val configuredFolder = releaseFolder.get()
+    val destination = if (configuredFolder.isEmpty()) rootProject.file("apks") else rootProject.file(configuredFolder)
+    logger.lifecycle("ShareAudio APK destination: $destination")
+    into(destination)
+    from(layout.buildDirectory.dir("outputs/apk/${variant.lowercase()}")) {
+      include("*.apk")
+      rename { name ->
+        val normalized = name.replaceFirst("app-", "ShareAudioMobile-")
+        if (variant == "Release") normalized.replace("-release", "") else normalized
+      }
+    }
+    doFirst { println("ShareAudio APK destination: $destination") }
+  }
+}
+
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
 // to match the convention used in Web projects.
 secrets {
   propertiesFileName = ".env"
   defaultPropertiesFileName = ".env.example"
+  ignoreList.add("CUSTOM_RELEASE_FOLDER")
 }
 
 googleServices {
