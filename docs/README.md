@@ -15,6 +15,10 @@ This document unifies and consolidates the **Architecture Manual**, **UI/design 
 
 ---
 
+## Local Workspace
+
+The mobile repository can be checked out into `ShareAudio/ShareAudioMobile/` alongside `ShareAudio/ShareAudioPC/`. Both projects retain independent Git repositories and can also be checked out separately. Run Mobile Git, Gradle, and build commands from the mobile repository root. See the [build guide](BUILD.md) for setup and validation.
+
 ## 🏛️ 1. Overall System Architecture
 
 The ecosystem is based on a **Client-Server (Bidirectional)** model operating entirely locally, eliminating the need for external servers or internet connectivity.

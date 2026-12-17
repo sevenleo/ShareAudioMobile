@@ -6,6 +6,10 @@ The process is configured to generate **highly optimized APKs (size reduced from
 
 ---
 
+## Workspace Location
+
+In a shared ShareAudio checkout, open the `ShareAudioMobile/` repository root before running these commands. The repository can also be built independently. After relocating an existing checkout, regenerate its Gradle and Kotlin project caches and generated build directories. Preserve the local SDK configuration, signing files, and existing APKs before rebuilding.
+
 ## 🛠️ Prerequisites
 
 1. **Java JDK 17** or higher installed and configured on your system.
